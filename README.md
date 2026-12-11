@@ -1,0 +1,64 @@
+# Treino — Hipertrofia
+
+App pessoal (PWA) para programar, executar e acompanhar treinos de hipertrofia. Funciona 100% offline; os dados ficam só no celular (IndexedDB).
+
+Dados iniciais (seed) vêm de [`docs/treino-hipertrofia-v1.md`](docs/treino-hipertrofia-v1.md) e [`docs/dieta-ganho-massa-v1.md`](docs/dieta-ganho-massa-v1.md).
+
+## Como rodar
+
+Requer Node 20+.
+
+```bash
+npm install
+npm run dev          # desenvolvimento em http://localhost:5173
+npm run check        # lint + typecheck + testes
+npm run build        # build de produção em dist/
+npm run preview      # serve o build em http://localhost:4173
+```
+
+## Testar no celular (mesma rede Wi-Fi)
+
+```bash
+npm run dev -- --host
+```
+
+O Vite mostra um endereço `Network: http://192.168.x.x:5173`. Abra esse endereço no navegador do celular.
+
+> Limitação: por `http://` na rede local, o navegador **não ativa o service worker**. As telas funcionam, mas o modo offline e o "Instalar app" não. Para testar offline no computador, use `npm run build && npm run preview` e abra `http://localhost:4173` (localhost conta como seguro).
+
+## Instalar no celular
+
+A instalação exige HTTPS. O plano é publicar os arquivos estáticos de `dist/` no GitHub Pages (gratuito; não há servidor nem banco, os dados continuam só no aparelho). As instruções completas entram na Fase 6.
+
+- **Android (Chrome):** abrir o endereço → menu ⋮ → "Instalar app".
+- **iPhone (Safari):** abrir o endereço → Compartilhar → "Adicionar à Tela de Início".
+
+O app pede ao navegador armazenamento persistente para que os dados não sejam apagados automaticamente. Mesmo assim, faça backup.
+
+## Backup
+
+Exportar/importar JSON e exportar CSV chegam na Fase 6 (Ajustes → Dados).
+
+## Estrutura
+
+```
+src/
+  app/          rotas, layout, barra inferior, aviso de atualização
+  lib/          regras de negócio puras + testes (tempo, progressão, 1RM, deload, volume)
+  db/           Dexie (schema versionado), seed dos docs, hooks
+  features/     telas: today, templates, progress, diet, settings
+  components/   componentes de UI reutilizáveis
+  types/        modelo de dados
+```
+
+Migrações: o schema do Dexie é versionado em `src/db/db.ts`. Nunca editar uma versão existente; criar `version(n + 1)` com `upgrade()` para migrar sem apagar o histórico.
+
+## CHANGELOG
+
+### Fase 0 — Setup
+- Vite + React 19 + TypeScript strict, Tailwind v4 (tema escuro), ESLint, Vitest + Testing Library.
+- PWA (vite-plugin-pwa): manifest, ícones, service worker com precache; funciona offline desde a primeira visita. Atualizações só com toque em "Atualizar" (nunca recarrega no meio de uma série).
+- Dexie v1 com tabelas: exercícios, fichas, semana, sessões, peso corporal, dieta, ajustes, meta.
+- Seed dos docs: 44 exercícios (com substitutos), 5 fichas (Push, Pull, Pernas A, Pernas B, Upper B), semana Seg–Sáb (Push, Pull, Pernas A, Push, Pull, Pernas B), cardápio e trocas.
+- Estimativa de tempo (`src/lib/time.ts`): Push = 60 min, Pull = 71,5 min, iguais ao doc.
+- Rotas com barra inferior: Hoje / Fichas / Progresso / Dieta / Ajustes. "Hoje" mostra a ficha do dia.
