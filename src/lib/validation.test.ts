@@ -1,0 +1,35 @@
+import { describe, expect, it } from 'vitest'
+import { hasErrors, validateExercise, validateItem, validateTemplate } from './validation'
+import { seedTemplates } from '../db/seed/templates'
+import { seedExercises } from '../db/seed/exercises'
+
+const push = seedTemplates[0]
+if (!push) throw new Error('seed')
+const first = push.items[0]
+if (!first) throw new Error('seed')
+
+describe('validation', () => {
+  it('all seed templates are valid', () => {
+    for (const t of seedTemplates) expect(hasErrors(validateTemplate(t)), t.id).toBe(false)
+  })
+
+  it('"por quê" is required', () => {
+    expect(validateItem({ ...first, why: '   ' })).toContain('O "por quê" é obrigatório.')
+  })
+
+  it('rep range must be ordered', () => {
+    expect(validateItem({ ...first, repMin: 13, repMax: 12 })).toHaveLength(1)
+  })
+
+  it('template errors are keyed by item id', () => {
+    const errors = validateTemplate({ ...push, name: '', items: [{ ...first, why: '' }] })
+    expect(errors.name).toBeDefined()
+    expect(errors.items[first.id]).toHaveLength(1)
+  })
+
+  it('exercise: primary cannot also be secondary', () => {
+    const e = seedExercises[0]
+    if (!e) throw new Error('seed')
+    expect(validateExercise({ ...e, secondaryMuscles: [e.primaryMuscle] })).toHaveLength(1)
+  })
+})

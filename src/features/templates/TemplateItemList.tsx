@@ -1,15 +1,9 @@
 import type { Exercise, TemplateItem } from '../../types/domain'
+import { formatRest as restLabel } from '../../lib/format'
 
 interface Props {
   items: TemplateItem[]
   exercises: Map<string, Exercise>
-}
-
-function restLabel(sec: number): string {
-  const min = Math.floor(sec / 60)
-  const rest = sec % 60
-  if (min === 0) return `${rest} s`
-  return rest === 0 ? `${min} min` : `${min}min${rest}`
 }
 
 export function TemplateItemList({ items, exercises }: Props) {

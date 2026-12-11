@@ -1,56 +1,46 @@
+import { Link, useNavigate } from 'react-router'
 import { PageHeader } from '../../components/ui/PageHeader'
-import { ComingSoon } from '../../components/ui/ComingSoon'
+import { Button } from '../../components/ui/Button'
 import { useTemplates, useWeekPlan } from '../../db/hooks'
-import { WEEKDAY_SHORT } from '../../lib/labels'
-import { TimeBadge } from './TimeBadge'
-
-const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]
+import { createTemplate } from '../../db/repos/templates'
+import { TemplateCard } from './TemplateCard'
+import { WeekEditor } from './WeekEditor'
 
 export function TemplatesPage() {
   const templates = useTemplates()
   const week = useWeekPlan()
+  const navigate = useNavigate()
 
   if (!templates || !week) return <PageHeader title="Fichas" subtitle="Carregando…" />
 
-  const nameOf = (id: string | null) => templates.find((t) => t.id === id)?.name ?? 'Descanso'
+  const onCreate = async () => {
+    const id = await createTemplate()
+    void navigate(`/fichas/${id}`)
+  }
 
   return (
     <>
       <PageHeader title="Fichas" subtitle={`${templates.length} fichas`} />
 
-      <section aria-labelledby="week-title" className="mb-6">
-        <h2 id="week-title" className="mb-2 text-lg font-semibold">
-          Semana
-        </h2>
-        <ul className="grid grid-cols-7 gap-1 text-center text-xs">
-          {WEEK_ORDER.map((day) => {
-            const plan = week.find((w) => w.day === day)
-            const rest = !plan?.templateId
-            return (
-              <li key={day} className={`rounded-lg p-2 ${rest ? 'bg-zinc-900 text-zinc-500' : 'bg-zinc-800'}`}>
-                <span className="block font-semibold">{WEEKDAY_SHORT[day]}</span>
-                <span className="block">{nameOf(plan?.templateId ?? null)}</span>
-              </li>
-            )
-          })}
-        </ul>
-      </section>
+      <WeekEditor week={week} templates={templates} />
+
+      <div className="mb-3 flex gap-2">
+        <Button variant="primary" className="flex-1" onClick={() => void onCreate()}>
+          + Nova ficha
+        </Button>
+        <Link
+          to="/fichas/biblioteca"
+          className="inline-flex min-h-12 flex-1 items-center justify-center rounded-xl bg-zinc-800 px-4"
+        >
+          Biblioteca
+        </Link>
+      </div>
 
       <ul className="space-y-3">
-        {templates.map((t) => (
-          <li key={t.id} className="flex items-center justify-between gap-3 rounded-2xl bg-zinc-900 p-4">
-            <div>
-              <h3 className="text-xl font-semibold">{t.name}</h3>
-              <p className="text-sm text-zinc-400">{t.items.length} exercícios</p>
-            </div>
-            <TimeBadge template={t} />
-          </li>
+        {templates.map((t, index) => (
+          <TemplateCard key={t.id} template={t} isFirst={index === 0} isLast={index === templates.length - 1} />
         ))}
       </ul>
-
-      <div className="mt-6">
-        <ComingSoon phase={1}>Criar, editar, duplicar e reordenar fichas; biblioteca de exercícios.</ComingSoon>
-      </div>
     </>
   )
 }

@@ -29,6 +29,8 @@ export interface Exercise {
   techniqueNotes: string
   defaultExecSecondsPerSet: number
   substituteIds: string[]
+  /** Hidden from the library but kept because past sessions reference it. */
+  archived?: boolean
 }
 
 export interface TemplateItem {

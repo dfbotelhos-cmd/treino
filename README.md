@@ -55,6 +55,18 @@ Migrações: o schema do Dexie é versionado em `src/db/db.ts`. Nunca editar uma
 
 ## CHANGELOG
 
+### Fase 1 — Fichas e biblioteca
+- Fichas: criar, editar, duplicar, excluir e reordenar (↑ ↓). Excluir uma ficha transforma os dias dela em descanso.
+- Semana: escolher a ficha de cada dia (ou descanso).
+- Editor de ficha com salvamento automático. Cada exercício tem séries, faixa de reps, descanso (passos de 15 s), RIR, tempo de execução, "última série até a falha", **por quê (obrigatório)** e observações. Sem o "por quê" a ficha não é salva.
+- Superset: "Superset com o próximo", inverter ordem e desfazer. O descanso fica depois do par (o menor dos dois descansos, como no Pull do doc).
+- Tempo total no topo, atualizado a cada mudança, com limite por ficha e aviso vermelho quando passa.
+- Acima do limite: sugestões com os minutos economizados e botão "Aplicar":
+  - descanso de isoladores → 1min30;
+  - superset de 2 exercícios que não disputam músculo (nunca 2 compostos pesados juntos);
+  - tirar a série extra (acima de 3).
+- Biblioteca (Fichas → Biblioteca): busca sem acento, filtro por músculo principal, criar/editar/excluir exercícios e substitutos (ligação nos dois sentidos). Exercício usado em ficha não pode ser excluído; com histórico, é arquivado.
+
 ### Fase 0 — Setup
 - Vite + React 19 + TypeScript strict, Tailwind v4 (tema escuro), ESLint, Vitest + Testing Library.
 - PWA (vite-plugin-pwa): manifest, ícones, service worker com precache; funciona offline desde a primeira visita. Atualizações só com toque em "Atualizar" (nunca recarrega no meio de uma série).
