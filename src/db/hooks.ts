@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from './db'
 import { deloadStatus, type DeloadStatus } from '../lib/deload'
-import type { Exercise, Session, Settings, WorkoutTemplate } from '../types/domain'
+import type { BodyWeight, Exercise, Session, Settings, WorkoutTemplate } from '../types/domain'
 
 export function useSettings(): Settings | undefined {
   return useLiveQuery(() => db.settings.get('app'))
@@ -11,6 +11,16 @@ export function useSettings(): Settings | undefined {
 export async function finishedSessions(): Promise<Session[]> {
   const list = await db.sessions.where('status').equals('finished').toArray()
   return list.sort((a, b) => b.startedAt - a.startedAt)
+}
+
+/** All finished sessions, newest first. undefined = loading. */
+export function useFinishedSessions(): Session[] | undefined {
+  return useLiveQuery(() => finishedSessions())
+}
+
+/** Weigh-ins, oldest first. */
+export function useBodyWeights(): BodyWeight[] | undefined {
+  return useLiveQuery(() => db.bodyWeights.orderBy('date').toArray())
 }
 
 /** Finished sessions that have this exercise, newest first. undefined = loading. */

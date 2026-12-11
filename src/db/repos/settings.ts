@@ -1,5 +1,5 @@
 import { db } from '../db'
-import { weekStartIso } from '../../lib/deload'
+import { weekStartIso } from '../../lib/dates'
 import type { Settings } from '../../types/domain'
 
 export async function updateSettings(patch: Partial<Omit<Settings, 'id'>>): Promise<void> {

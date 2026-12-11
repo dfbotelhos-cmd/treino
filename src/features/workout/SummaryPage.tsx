@@ -1,14 +1,20 @@
-import { Link, useParams } from 'react-router'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../db/db'
 import { finishedSessions, useExerciseMap, useSettings } from '../../db/hooks'
 import { formatMinutes } from '../../lib/time'
+import { formatWeekdayDate } from '../../lib/format'
 import { formatKg, summarize } from '../../lib/performance'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { NextTimeList } from './NextTimeList'
+import { SessionExercises } from './SessionExercises'
 
+/** End-of-workout summary; also the detail of a past workout when opened from Progresso (?de=historico). */
 export function SummaryPage() {
   const { sessionId = '' } = useParams()
+  const [params] = useSearchParams()
+  const fromHistory = params.get('de') === 'historico'
+  const navigate = useNavigate()
   const exercises = useExerciseMap()
   const settings = useSettings()
   const data = useLiveQuery(async () => {
@@ -29,7 +35,14 @@ export function SummaryPage() {
 
   return (
     <>
-      <PageHeader title="Treino finalizado" subtitle={session.templateSnapshot.name} />
+      {fromHistory ? (
+        <PageHeader
+          title={session.templateSnapshot.name}
+          subtitle={`${formatWeekdayDate(new Date(session.startedAt))}${session.isDeload ? ' · deload' : ''}`}
+        />
+      ) : (
+        <PageHeader title="Treino finalizado" subtitle={session.templateSnapshot.name} />
+      )}
 
       <dl className="mb-4 grid grid-cols-2 gap-3">
         <Stat label="Duração real" value={formatMinutes(sum.durationSec)} />
@@ -58,12 +71,17 @@ export function SummaryPage() {
         )}
       </section>
 
-      {settings && (
+      {settings && !fromHistory && (
         <section className="mb-4">
           <h2 className="mb-2 text-lg font-semibold">Para o próximo treino</h2>
           <NextTimeList session={session} history={history} exercises={exercises} settings={settings} />
         </section>
       )}
+
+      <section className="mb-4">
+        <h2 className="mb-2 text-lg font-semibold">Exercícios</h2>
+        <SessionExercises session={session} exercises={exercises} />
+      </section>
 
       {notes.length > 0 && (
         <section className="mb-4">
@@ -78,12 +96,22 @@ export function SummaryPage() {
         </section>
       )}
 
-      <Link
-        to="/"
-        className="flex min-h-14 items-center justify-center rounded-2xl bg-accent text-lg font-bold text-zinc-950"
-      >
-        Concluir
-      </Link>
+      {fromHistory ? (
+        <button
+          type="button"
+          onClick={() => void (window.history.length > 1 ? navigate(-1) : navigate('/progresso'))}
+          className="flex min-h-14 w-full items-center justify-center rounded-2xl bg-zinc-800 text-lg font-semibold active:bg-zinc-700"
+        >
+          ← Voltar
+        </button>
+      ) : (
+        <Link
+          to="/"
+          className="flex min-h-14 items-center justify-center rounded-2xl bg-accent text-lg font-bold text-zinc-950"
+        >
+          Concluir
+        </Link>
+      )}
     </>
   )
 }

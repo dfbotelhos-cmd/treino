@@ -29,6 +29,11 @@ export const routes: RouteObject[] = [
         lazy: () => import('../features/progress/ProgressPage').then((m) => ({ Component: m.default })),
       },
       {
+        path: 'progresso/exercicios/:exerciseId',
+        lazy: () =>
+          import('../features/progress/exercises/ExerciseProgressPage').then((m) => ({ Component: m.default })),
+      },
+      {
         path: 'dieta',
         lazy: () => import('../features/diet/DietPage').then((m) => ({ Component: m.default })),
       },

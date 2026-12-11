@@ -47,6 +47,12 @@ body,
   height: 100%;
 }
 
+/* Charts are keyboard-focusable (Recharts accessibility layer): show the ring for keyboard only, not on tap. */
+.recharts-wrapper :focus:not(:focus-visible),
+.recharts-surface:focus:not(:focus-visible) {
+  outline: none;
+}
+
 body {
   @apply text-zinc-50 antialiased;
   background-color: var(--color-zinc-950);

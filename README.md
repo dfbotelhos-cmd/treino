@@ -73,6 +73,15 @@ Migrações: o schema do Dexie é versionado em `src/db/db.ts`. Nunca editar uma
 
 ## CHANGELOG
 
+### Fase 4 — Progresso
+Aba **Progresso** com 4 seções (gráficos com Recharts, carregados só quando a aba abre):
+- **Treinos:** sequência atual e melhor sequência, total de treinos, calendário do mês (segunda a domingo; dia treinado abre o treino) e histórico de todos os treinos. A sequência só quebra se faltar num dia de treino da semana; descanso e o dia de hoje não contam como falta.
+- **Treino do histórico:** mostra data, duração, volume, recordes daquele dia e o que foi feito em cada exercício ("3×10 com 20 kg"). O resumo de fim de treino também ganhou essa lista.
+- **Exercícios:** lista do que já foi treinado; cada exercício tem carga máxima, 1RM estimado (Epley), gráfico das duas linhas ao longo do tempo e tabela com todas as sessões. Exercício só com peso do corpo mostra as reps.
+- **Músculos:** séries por semana de cada músculo contra a faixa de 10–20. A série conta 1 para o músculo principal e 0,5 para cada secundário, para a remada não inflar o bíceps. Na semana atual aparece também o que o plano da semana prevê; dá para voltar às semanas anteriores.
+- **Peso:** registro semanal (data e kg), média móvel de 4 semanas, ritmo em kg/semana (ideal +0,2 a 0,3, do doc de dieta) e gráfico com a linha da meta (57 → 64 kg, dez/2026 → jul/2027). Cada pesagem pode ser apagada.
+- Cores dos gráficos conferidas para daltonismo e contraste com as 4 cores de destaque; cada gráfico tem tabela com os mesmos números.
+
 ### Fase 3 — Progressão, deload e visual novo
 - **Progressão dupla** (`src/lib/progression.ts`), mostrada como "Meta de hoje" no treino, sempre com o motivo em uma frase:
   - todas as séries planejadas no topo da faixa com a mesma carga → subir ~2,5% (dentro de 2–5%), arredondado para o incremento do equipamento; se o menor salto passa de 5%, o app avisa "o menor salto do equipamento";

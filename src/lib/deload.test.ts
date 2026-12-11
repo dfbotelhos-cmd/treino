@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { deloadSets, deloadStatus, mondayOf, toIsoDate, weekStartIso, weeksBetween } from './deload'
+import { deloadSets, deloadStatus } from './deload'
+import { mondayOf, toIsoDate, weekStartIso, weeksBetween } from './dates'
 
 // Local dates: month is 0-based. 2026-12-07 is a Monday.
 const at = (y: number, m: number, d: number, h = 9) => new Date(y, m - 1, d, h)
