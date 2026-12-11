@@ -2,7 +2,7 @@
 
 App pessoal (PWA) para programar, executar e acompanhar treinos de hipertrofia. Funciona 100% offline; os dados ficam só no celular (IndexedDB).
 
-Dados iniciais (seed) vêm de [`docs/treino-hipertrofia-v1.md`](docs/treino-hipertrofia-v1.md) e [`docs/dieta-ganho-massa-v1.md`](docs/dieta-ganho-massa-v1.md).
+Dados iniciais (seed) vêm de dois documentos pessoais, `docs/treino-hipertrofia-v1.md` e `docs/dieta-ganho-massa-v1.md`. Eles têm dados pessoais e ficam só no computador (`docs/` está no `.gitignore`); o que o app usa já está em `src/db/seed/`.
 
 ## Como rodar
 

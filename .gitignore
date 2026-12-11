@@ -5,3 +5,6 @@ coverage
 *.local
 .DS_Store
 *.log
+
+# Personal source docs (age, weight, name): kept only on this computer, never in the public repo.
+docs/
