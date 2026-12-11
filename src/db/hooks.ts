@@ -23,6 +23,11 @@ export function useBodyWeights(): BodyWeight[] | undefined {
   return useLiveQuery(() => db.bodyWeights.orderBy('date').toArray())
 }
 
+/** Meals marked as done on a date (YYYY-MM-DD). undefined = loading. */
+export function useDoneMeals(date: string): string[] | undefined {
+  return useLiveQuery(async () => (await db.dietLogs.get(date))?.doneMealIds ?? [], [date])
+}
+
 /** Finished sessions that have this exercise, newest first. undefined = loading. */
 export function useExerciseSessions(exerciseId: string): Session[] | undefined {
   return useLiveQuery(async () => {

@@ -62,7 +62,8 @@ Exportar/importar JSON e exportar CSV chegam na Fase 6 (Ajustes → Dados).
 ```
 src/
   app/          rotas, layout, barra inferior, aviso de atualização
-  lib/          regras de negócio puras + testes (tempo, progressão, 1RM, deload, volume)
+  lib/          regras de negócio puras + testes (tempo, progressão, 1RM, deload, volume,
+                sequência, peso corporal, dieta/vitamina C, datas)
   db/           Dexie (schema versionado), seed dos docs, hooks
   features/     telas: today, templates, progress, diet, settings
   components/   componentes de UI reutilizáveis
@@ -72,6 +73,13 @@ src/
 Migrações: o schema do Dexie é versionado em `src/db/db.ts`. Nunca editar uma versão existente; criar `version(n + 1)` com `upgrade()` para migrar sem apagar o histórico.
 
 ## CHANGELOG
+
+### Fase 5 — Dieta
+Aba **Dieta** com o cardápio base do doc (6 refeições, ~3.145 kcal e ~158 g de proteína):
+- **Cardápio do dia:** cada refeição tem horário, o quê, kcal, proteína e "Por quê". A caixa marca a refeição como feita; as marcações ficam salvas por dia e zeram no dia seguinte.
+- **Totais de hoje:** calorias e proteína das refeições feitas contra a meta (3.000 kcal e 160 g, editáveis em Ajustes), com quanto ainda falta.
+- **Posso comer?:** digite um alimento e o app avisa em vermelho, com ⚠, se ele está na lista de vitamina C do doc (ignora acento e maiúscula, aceita plural). Granola, whey e suco de caixinha pedem para conferir o rótulo.
+- **Trocas equivalentes** e as listas "Evitar ou limitar" / "Pode usar à vontade" do doc. Qualquer alimento da lista de evitar que aparecer em um texto do cardápio ou das trocas fica em vermelho com ⚠ (hoje nenhum aparece).
 
 ### Fase 4 — Progresso
 Aba **Progresso** com 4 seções (gráficos com Recharts, carregados só quando a aba abre):

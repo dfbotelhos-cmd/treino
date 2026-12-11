@@ -81,6 +81,30 @@ export function SettingsPage() {
         />
       </Section>
 
+      <Section title="Metas da dieta">
+        <div className="grid grid-cols-2 gap-3">
+          <NumberStepper
+            label="Calorias (kcal)"
+            value={settings.dietTargets.kcal}
+            step={50}
+            min={1500}
+            max={5000}
+            onChange={(kcal) => void updateSettings({ dietTargets: { ...settings.dietTargets, kcal } })}
+          />
+          <NumberStepper
+            label="Proteína (g)"
+            value={settings.dietTargets.proteinG}
+            step={5}
+            min={50}
+            max={300}
+            onChange={(proteinG) => void updateSettings({ dietTargets: { ...settings.dietTargets, proteinG } })}
+          />
+        </div>
+        <p className="mt-2 text-sm text-zinc-400">
+          Do seu plano de dieta: ~3.000 kcal e ~160 g. Mude só com orientação de nutricionista.
+        </p>
+      </Section>
+
       <ComingSoon phase={6}>Backup e restauração em JSON, exportar histórico em CSV.</ComingSoon>
     </>
   )
