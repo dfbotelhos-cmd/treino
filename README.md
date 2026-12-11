@@ -26,9 +26,27 @@ O Vite mostra um endereço `Network: http://192.168.x.x:5173`. Abra esse endere�
 
 > Limitação: por `http://` na rede local, o navegador **não ativa o service worker**. As telas funcionam, mas o modo offline e o "Instalar app" não. Para testar offline no computador, use `npm run build && npm run preview` e abra `http://localhost:4173` (localhost conta como seguro).
 
+## Publicar (GitHub Pages)
+
+A instalação no celular exige HTTPS, por isso o app é publicado no GitHub Pages (gratuito). É só um site estático: não há servidor nem banco, e os treinos registrados continuam só no aparelho.
+
+Configuração (uma vez):
+1. Criar um repositório **público e vazio** no GitHub (sem README, sem .gitignore, sem licença).
+2. No repositório: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+3. Ligar o projeto ao repositório e enviar:
+   ```bash
+   git remote add origin https://github.com/USUARIO/REPOSITORIO.git
+   git push -u origin main
+   ```
+   Na primeira vez abre uma janela para entrar no GitHub pelo navegador.
+
+Depois disso, todo `git push` roda lint, typecheck e testes em `.github/workflows/deploy.yml` e, se tudo passar, publica em `https://USUARIO.github.io/REPOSITORIO/`. Se algo falhar, nada é publicado. Acompanhe na aba **Actions** do repositório.
+
+Atualizações: o app mostra "Nova versão disponível — Atualizar" e só troca de versão quando você toca (nunca no meio de uma série).
+
 ## Instalar no celular
 
-A instalação exige HTTPS. O plano é publicar os arquivos estáticos de `dist/` no GitHub Pages (gratuito; não há servidor nem banco, os dados continuam só no aparelho). As instruções completas entram na Fase 6.
+Abra o endereço do GitHub Pages:
 
 - **Android (Chrome):** abrir o endereço → menu ⋮ → "Instalar app".
 - **iPhone (Safari):** abrir o endereço → Compartilhar → "Adicionar à Tela de Início".
