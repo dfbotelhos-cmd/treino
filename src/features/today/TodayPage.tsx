@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { PageHeader } from '../../components/ui/PageHeader'
-import { useExerciseMap, useFinishedToday, useTemplateForDay, useTemplates } from '../../db/hooks'
+import { useDeloadStatus, useExerciseMap, useFinishedToday, useTemplateForDay, useTemplates } from '../../db/hooks'
 import { WEEKDAY_LABELS } from '../../lib/labels'
 import { findActiveSession, useWorkoutStore } from '../../store/workoutStore'
+import { DeloadCard } from '../deload/DeloadCard'
 import { TemplateItemList } from '../templates/TemplateItemList'
 import { TimeBadge } from '../templates/TimeBadge'
 
@@ -14,6 +15,7 @@ export function TodayPage() {
   const templates = useTemplates()
   const exercises = useExerciseMap()
   const finishedToday = useFinishedToday()
+  const deload = useDeloadStatus()
   const active = useLiveQuery(async () => (await findActiveSession()) ?? null)
   const start = useWorkoutStore((s) => s.start)
   const navigate = useNavigate()
@@ -50,10 +52,18 @@ export function TodayPage() {
         </Link>
       ))}
 
+      {deload && <DeloadCard status={deload} />}
+
       {template ? (
         <>
           <div className="mb-4 flex items-center justify-between gap-3">
             <TimeBadge template={template} />
+            <Link
+              to={`/fichas/${template.id}`}
+              className="flex min-h-12 items-center rounded-xl bg-zinc-800 px-4 font-medium active:bg-zinc-700"
+            >
+              ✏️ Editar ficha
+            </Link>
           </div>
           <button
             type="button"
@@ -87,6 +97,13 @@ export function TodayPage() {
       </label>
 
       {template && <TemplateItemList items={template.items} exercises={exercises} />}
+
+      <Link
+        to="/fichas"
+        className="mt-6 flex min-h-12 items-center justify-center rounded-xl border border-zinc-800 font-medium text-zinc-300 active:bg-zinc-900"
+      >
+        Criar ou editar fichas e a semana
+      </Link>
     </>
   )
 }

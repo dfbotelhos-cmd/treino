@@ -9,6 +9,8 @@ interface Props {
   setIndex: number
   item: TemplateItem
   last: SetLog[] | null
+  /** Today's load from the progression (null = no reference). */
+  targetWeightKg: number | null
   weightStep: number
   onConfirm: (values: { weightKg: number; reps: number }) => void
 }
@@ -17,8 +19,8 @@ interface Props {
  * Load and reps already filled in (last time / today's working weight): one tap on the big button logs the set.
  * Rendered with a key per set, so values reset when moving to another set.
  */
-export function SetForm({ entry, setIndex, item, last, weightStep, onConfirm }: Props) {
-  const initial = prefill(entry, setIndex, last ?? undefined, item)
+export function SetForm({ entry, setIndex, item, last, targetWeightKg, weightStep, onConfirm }: Props) {
+  const initial = prefill(entry, setIndex, last ?? undefined, item, targetWeightKg)
   const [weightKg, setWeightKg] = useState(initial.weightKg)
   const [reps, setReps] = useState(initial.reps)
   const isEdit = Boolean(entry.sets[setIndex])

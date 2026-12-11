@@ -125,7 +125,14 @@ export interface Settings {
   bodyWeightGoal: { startDate: string; startKg: number; targetDate: string; targetKg: number }
   /** Monday (YYYY-MM-DD) of the week the last deload was applied, if any. */
   lastDeloadWeekStart?: string
+  /** Value before the last "apply deload", so it can be cancelled. */
+  previousDeloadWeekStart?: string
+  /** Highlight color of the interface. */
+  accent?: AccentName
 }
+
+export const ACCENT_NAMES = ['lima', 'violeta', 'ciano', 'laranja'] as const
+export type AccentName = (typeof ACCENT_NAMES)[number]
 
 export interface MetaEntry {
   key: string

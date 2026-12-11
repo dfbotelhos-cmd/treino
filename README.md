@@ -73,6 +73,20 @@ Migrações: o schema do Dexie é versionado em `src/db/db.ts`. Nunca editar uma
 
 ## CHANGELOG
 
+### Fase 3 — Progressão, deload e visual novo
+- **Progressão dupla** (`src/lib/progression.ts`), mostrada como "Meta de hoje" no treino, sempre com o motivo em uma frase:
+  - todas as séries planejadas no topo da faixa com a mesma carga → subir ~2,5% (dentro de 2–5%), arredondado para o incremento do equipamento; se o menor salto passa de 5%, o app avisa "o menor salto do equipamento";
+  - abaixo do mínimo da faixa em 1 treino → manter a carga;
+  - abaixo do mínimo em 2 treinos seguidos → reduzir ~5% (ou manter, se foi um dia ruim); no peso do corpo, sugere variação mais fácil;
+  - senão → manter e buscar +1 rep por série.
+  A carga sugerida já vem preenchida (subir carga continua sendo 1 toque).
+- Incrementos por equipamento editáveis em Ajustes (halter 2 kg por halter, barra/anilhas 2,5 kg, máquina e polia 5 kg).
+- **Deload** (`src/lib/deload.ts`): a cada 6 semanas (4–12, em Ajustes) o "Hoje" avisa e oferece "Aplicar deload nesta semana": metade das séries (arredondando para cima), mesma carga, longe da falha. Dá para cancelar. Treinos de deload não contam para a progressão.
+- Resumo do treino: "Para o próximo treino" lista o que sobe ou desce de carga.
+- **Mudanças durante o treino na ficha**: botão **Séries** (+/− séries hoje) e **Trocar** com a opção "Salvar na ficha" (vale nos próximos treinos). Sem marcar, vale só no dia.
+- "Hoje": botão **Editar ficha** e atalho "Criar ou editar fichas e a semana".
+- **Visual**: paleta "meia-noite" (escuros azulados) e cor de destaque escolhida em Ajustes (Lima, Violeta, Ciano, Laranja); ícone novo.
+
 ### Fase 2 — Modo academia
 - "Hoje" → **Iniciar treino** (ou "Treinar outra ficha"). Tela cheia, sem barra inferior, tela não apaga (Wake Lock).
 - Um exercício por vez: carga e reps grandes, já preenchidos (carga que você já usou hoje → senão a da última vez; reps da última vez). **1 toque** registra a série; 2 se mudar algo.

@@ -61,9 +61,20 @@ describe('prefill', () => {
     expect(prefill(entry, 1, [set(20, 12), set(20, 10), set(20, 9)], { repMin: 8 })).toEqual({ weightKg: 20, reps: 10 })
   })
 
-  it("weight follows today's earlier set (e.g. load went up), reps follow last time", () => {
+  it("weight follows today's earlier set; same load as last time → reps follow last time", () => {
+    const today = { ...entry, sets: [set(20, 12), null, null] }
+    expect(prefill(today, 1, [set(20, 12), set(20, 11), set(20, 10)], { repMin: 8 })).toEqual({ weightKg: 20, reps: 11 })
+  })
+
+  it("heavier than last time today → reps follow today's previous set (last time's reps no longer apply)", () => {
     const today = { ...entry, sets: [set(22, 10), null, null] }
-    expect(prefill(today, 1, [set(20, 12), set(20, 11), set(20, 10)], { repMin: 8 })).toEqual({ weightKg: 22, reps: 11 })
+    expect(prefill(today, 1, [set(20, 12), set(20, 11), set(20, 10)], { repMin: 8 })).toEqual({ weightKg: 22, reps: 10 })
+  })
+
+  it('target load from progression: used before the first set, reps start at the bottom of the range', () => {
+    const last = [set(20, 12), set(20, 12), set(20, 12)]
+    expect(prefill(entry, 0, last, { repMin: 8 }, 22)).toEqual({ weightKg: 22, reps: 8 })
+    expect(prefill(entry, 0, last, { repMin: 8 }, 20)).toEqual({ weightKg: 20, reps: 12 })
   })
 
   it('last time had fewer sets: uses its last set', () => {

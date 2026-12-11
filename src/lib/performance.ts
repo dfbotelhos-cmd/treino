@@ -35,8 +35,10 @@ export function lastPerformance(history: readonly Session[], exerciseId: string)
 
 /**
  * Pre-filled values for a set:
- * - weight: what you already used today in this exercise (today's working weight), else last time's same set;
- * - reps: last time's same set, else today's previous set;
+ * - weight: what you already used today in this exercise (today's working weight),
+ *   else today's target load (progression), else last time's same set;
+ * - reps: last time's same set, else today's previous set; heavier than last time → today's previous set,
+ *   else the bottom of the range;
  * - first time ever: no weight (type it once) and the bottom of the rep range.
  */
 export function prefill(
@@ -44,14 +46,19 @@ export function prefill(
   setIndex: number,
   last: readonly SetLog[] | undefined,
   item: Pick<TemplateItem, 'repMin'>,
+  targetWeightKg: number | null = null,
 ): { weightKg: number; reps: number } {
   const current = entry.sets[setIndex]
   if (current) return { weightKg: current.weightKg, reps: current.reps }
   const todayPrev = entry.sets.slice(0, setIndex).filter((s): s is SetLog => s !== null).at(-1)
   const lastSame = last?.[setIndex] ?? last?.at(-1)
+  const weightKg = todayPrev?.weightKg ?? targetWeightKg ?? lastSame?.weightKg ?? 0
+  const heavierThanLast = lastSame !== undefined && weightKg > lastSame.weightKg
   return {
-    weightKg: todayPrev?.weightKg ?? lastSame?.weightKg ?? 0,
-    reps: lastSame?.reps ?? todayPrev?.reps ?? item.repMin,
+    weightKg,
+    reps: heavierThanLast
+      ? (todayPrev?.reps ?? item.repMin)
+      : (lastSame?.reps ?? todayPrev?.reps ?? item.repMin),
   }
 }
 

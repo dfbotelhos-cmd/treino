@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from './db'
-import { lastPerformance } from '../lib/performance'
-import type { Exercise, Session, SetLog, Settings, WorkoutTemplate } from '../types/domain'
+import { deloadStatus, type DeloadStatus } from '../lib/deload'
+import type { Exercise, Session, Settings, WorkoutTemplate } from '../types/domain'
 
 export function useSettings(): Settings | undefined {
   return useLiveQuery(() => db.settings.get('app'))
@@ -13,13 +13,28 @@ export async function finishedSessions(): Promise<Session[]> {
   return list.sort((a, b) => b.startedAt - a.startedAt)
 }
 
-/** Sets of the last finished session with this exercise. null = never done; undefined = loading. */
-export function useLastPerformance(exerciseId: string): SetLog[] | null | undefined {
+/** Finished sessions that have this exercise, newest first. undefined = loading. */
+export function useExerciseSessions(exerciseId: string): Session[] | undefined {
   return useLiveQuery(async () => {
     const withExercise = await db.sessions.where('exerciseIds').equals(exerciseId).toArray()
-    const finished = withExercise.filter((s) => s.status === 'finished').sort((a, b) => b.startedAt - a.startedAt)
-    return lastPerformance(finished, exerciseId) ?? null
+    return withExercise.filter((s) => s.status === 'finished').sort((a, b) => b.startedAt - a.startedAt)
   }, [exerciseId])
+}
+
+export async function currentDeloadStatus(now = new Date()): Promise<DeloadStatus | undefined> {
+  const settings = await db.settings.get('app')
+  if (!settings) return undefined
+  const first = await db.sessions.where('status').equals('finished').sortBy('startedAt')
+  return deloadStatus({
+    now,
+    everyWeeks: settings.deloadEveryWeeks,
+    firstSessionAt: first[0]?.startedAt,
+    lastDeloadWeekStart: settings.lastDeloadWeekStart,
+  })
+}
+
+export function useDeloadStatus(): DeloadStatus | undefined {
+  return useLiveQuery(() => currentDeloadStatus())
 }
 
 /** Finished sessions started today (local time). */

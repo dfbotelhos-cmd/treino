@@ -1,52 +1,96 @@
+import type { ReactNode } from 'react'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { ComingSoon } from '../../components/ui/ComingSoon'
-import { db } from '../../db/db'
-import { useSettings } from '../../db/hooks'
-import type { Settings } from '../../types/domain'
+import { NumberStepper } from '../../components/ui/NumberStepper'
+import { Toggle } from '../../components/ui/Toggle'
+import { useDeloadStatus, useSettings } from '../../db/hooks'
+import { updateSettings } from '../../db/repos/settings'
+import { applyAccent, ACCENTS, DEFAULT_ACCENT } from '../../app/theme'
+import { DeloadCard } from '../deload/DeloadCard'
+import { LoadIncrements } from './LoadIncrements'
 
 const vibrationSupported = typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function'
 
 export function SettingsPage() {
   const settings = useSettings()
-  const set = (patch: Partial<Settings>) => void db.settings.update('app', patch)
+  const deload = useDeloadStatus()
+  if (!settings) return <PageHeader title="Ajustes" subtitle="Carregando…" />
+  const accent = settings.accent ?? DEFAULT_ACCENT
 
   return (
     <>
       <PageHeader title="Ajustes" />
-      {settings && (
-        <section className="mb-4 rounded-2xl bg-zinc-900 p-4">
-          <h2 className="mb-2 text-lg font-semibold">Fim do descanso</h2>
-          <Toggle label="Som" checked={settings.soundEnabled} onChange={(soundEnabled) => set({ soundEnabled })} />
-          <Toggle
-            label="Vibração"
-            checked={settings.vibrationEnabled}
-            onChange={(vibrationEnabled) => set({ vibrationEnabled })}
-          />
-          <p className="mt-2 text-sm text-zinc-400">
-            No iPhone o som respeita a chave de silencioso.
-            {!vibrationSupported && ' Este navegador não permite vibrar (o iPhone não permite).'}
-          </p>
-        </section>
-      )}
-      <div className="space-y-3">
-        <ComingSoon phase={3}>Incrementos de carga por equipamento e semanas até o deload.</ComingSoon>
-        <ComingSoon phase={6}>Backup e restauração em JSON, exportar histórico em CSV.</ComingSoon>
-      </div>
+
+      <Section title="Cor de destaque">
+        <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="Cor de destaque">
+          {ACCENTS.map((a) => (
+            <button
+              key={a.name}
+              type="button"
+              role="radio"
+              aria-checked={accent === a.name}
+              onClick={() => {
+                applyAccent(a.name)
+                void updateSettings({ accent: a.name })
+              }}
+              className={`flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl bg-zinc-800 text-sm ${
+                accent === a.name ? 'ring-2 ring-zinc-50' : ''
+              }`}
+            >
+              <span className="h-6 w-6 rounded-full" style={{ backgroundColor: a.swatch }} aria-hidden="true" />
+              {a.label}
+            </button>
+          ))}
+        </div>
+      </Section>
+
+      <Section title="Fim do descanso">
+        <Toggle label="Som" checked={settings.soundEnabled} onChange={(soundEnabled) => void updateSettings({ soundEnabled })} />
+        <Toggle
+          label="Vibração"
+          checked={settings.vibrationEnabled}
+          onChange={(vibrationEnabled) => void updateSettings({ vibrationEnabled })}
+        />
+        <p className="mt-2 text-sm text-zinc-400">
+          No iPhone o som respeita a chave de silencioso.
+          {!vibrationSupported && ' Este navegador não permite vibrar (o iPhone não permite).'}
+        </p>
+      </Section>
+
+      <Section title="Deload">
+        <NumberStepper
+          label="Deload a cada (semanas)"
+          value={settings.deloadEveryWeeks}
+          min={4}
+          max={12}
+          onChange={(deloadEveryWeeks) => void updateSettings({ deloadEveryWeeks })}
+        />
+        <p className="mb-3 mt-1 text-sm text-zinc-400">
+          Recomendado: 6 a 8. Na semana de deload cada exercício tem metade das séries, com a mesma carga.
+        </p>
+        {deload && <DeloadCard status={deload} showWhenNone />}
+      </Section>
+
+      <Section title="Incrementos de carga">
+        <p className="mb-2 text-sm text-zinc-400">
+          O menor aumento possível em cada equipamento. A sugestão de subir carga sempre arredonda para ele.
+        </p>
+        <LoadIncrements
+          value={settings.loadIncrements}
+          onChange={(loadIncrements) => void updateSettings({ loadIncrements })}
+        />
+      </Section>
+
+      <ComingSoon phase={6}>Backup e restauração em JSON, exportar histórico em CSV.</ComingSoon>
     </>
   )
 }
 
-function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <label className="flex min-h-12 items-center justify-between">
-      <span className="text-lg">{label}</span>
-      <input
-        type="checkbox"
-        role="switch"
-        checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
-        className="h-7 w-7 accent-emerald-400"
-      />
-    </label>
+    <section className="mb-4 rounded-2xl bg-zinc-900 p-4">
+      <h2 className="mb-2 text-lg font-semibold">{title}</h2>
+      {children}
+    </section>
   )
 }

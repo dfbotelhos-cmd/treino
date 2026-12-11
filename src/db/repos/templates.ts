@@ -1,6 +1,6 @@
 import { db } from '../db'
 import { newId } from '../../lib/ids'
-import type { WorkoutTemplate } from '../../types/domain'
+import type { TemplateItem, WorkoutTemplate } from '../../types/domain'
 
 async function nextOrder(): Promise<number> {
   const last = await db.templates.orderBy('order').last()
@@ -64,6 +64,26 @@ export async function moveTemplate(id: string, direction: -1 | 1): Promise<void>
     list[index] = b
     list[target] = a
     await db.templates.bulkPut(list.map((t, order) => ({ ...t, order })))
+  })
+}
+
+/**
+ * Saves a change made during a workout into the template ("valer nos próximos treinos").
+ * Returns false if the template or the item no longer exists.
+ */
+export async function updateTemplateItem(
+  templateId: string,
+  itemId: string,
+  patch: Partial<Pick<TemplateItem, 'sets' | 'exerciseId' | 'execSecondsPerSet'>>,
+): Promise<boolean> {
+  return db.transaction('rw', db.templates, async () => {
+    const template = await db.templates.get(templateId)
+    if (!template?.items.some((i) => i.id === itemId)) return false
+    await db.templates.put({
+      ...template,
+      items: template.items.map((i) => (i.id === itemId ? { ...i, ...patch } : i)),
+    })
+    return true
   })
 }
 

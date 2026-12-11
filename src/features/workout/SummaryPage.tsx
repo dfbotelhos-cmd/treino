@@ -1,14 +1,16 @@
 import { Link, useParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../db/db'
-import { finishedSessions, useExerciseMap } from '../../db/hooks'
+import { finishedSessions, useExerciseMap, useSettings } from '../../db/hooks'
 import { formatMinutes } from '../../lib/time'
 import { formatKg, summarize } from '../../lib/performance'
 import { PageHeader } from '../../components/ui/PageHeader'
+import { NextTimeList } from './NextTimeList'
 
 export function SummaryPage() {
   const { sessionId = '' } = useParams()
   const exercises = useExerciseMap()
+  const settings = useSettings()
   const data = useLiveQuery(async () => {
     const session = await db.sessions.get(sessionId)
     if (!session) return null
@@ -55,6 +57,13 @@ export function SummaryPage() {
           <p className="text-zinc-400">Nenhum recorde hoje. Consistência é o que faz crescer.</p>
         )}
       </section>
+
+      {settings && (
+        <section className="mb-4">
+          <h2 className="mb-2 text-lg font-semibold">Para o próximo treino</h2>
+          <NextTimeList session={session} history={history} exercises={exercises} settings={settings} />
+        </section>
+      )}
 
       {notes.length > 0 && (
         <section className="mb-4">

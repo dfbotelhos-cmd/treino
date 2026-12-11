@@ -100,7 +100,7 @@ export function ExerciseForm({ initial, isNew, library, onSave, onRemove }: Prop
         <label className="flex min-h-12 items-center gap-3">
           <input
             type="checkbox"
-            className="h-6 w-6 accent-emerald-400"
+            className="h-6 w-6 accent-accent"
             checked={e.isCompound}
             onChange={(ev) => set({ isCompound: ev.target.checked })}
           />
@@ -109,7 +109,7 @@ export function ExerciseForm({ initial, isNew, library, onSave, onRemove }: Prop
         <label className="flex min-h-12 items-center gap-3">
           <input
             type="checkbox"
-            className="h-6 w-6 accent-emerald-400"
+            className="h-6 w-6 accent-accent"
             checked={e.isUnilateral}
             onChange={(ev) => set({ isUnilateral: ev.target.checked })}
           />

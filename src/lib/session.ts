@@ -1,15 +1,26 @@
 import type { Session, SessionEntry, SetLog, WorkoutTemplate } from '../types/domain'
-import { buildSteps, nextUndoneStepIndex, stepIndexOf } from './workoutFlow'
+import { deloadSets } from './deload'
+import { buildSteps, isStepDone, nextUndoneStepIndex, stepIndexOf } from './workoutFlow'
 
 /* Pure session transitions. Each returns a new Session (never mutates). */
+
+/** Most sets one exercise can have in a session. */
+export const MAX_SETS = 10
 
 function withExerciseIds(session: Session): Session {
   const ids = new Set(session.entries.filter((e) => e.sets.some(Boolean)).map((e) => e.exerciseId))
   return { ...session, exerciseIds: [...ids] }
 }
 
-export function createSession(template: WorkoutTemplate, now: number, id: string): Session {
+/** A deload session does every exercise with half the sets (same loads). */
+export function createSession(
+  template: WorkoutTemplate,
+  now: number,
+  id: string,
+  options: { deload?: boolean } = {},
+): Session {
   const snapshot = structuredClone(template)
+  if (options.deload) snapshot.items = snapshot.items.map((item) => ({ ...item, sets: deloadSets(item.sets) }))
   const entries: SessionEntry[] = snapshot.items.map((item) => ({
     templateItemId: item.id,
     exerciseId: item.exerciseId,
@@ -23,7 +34,7 @@ export function createSession(template: WorkoutTemplate, now: number, id: string
     templateSnapshot: snapshot,
     startedAt: now,
     status: 'inProgress',
-    isDeload: false,
+    isDeload: Boolean(options.deload),
     entries,
     exerciseIds: [],
     position: { entryIndex: first?.entryIndex ?? 0, setIndex: first?.setIndex ?? 0 },
@@ -108,6 +119,46 @@ export function substituteExercise(session: Session, entryIndex: number, exercis
   if (exerciseId === original) delete next.substitutedFromId
   else next.substitutedFromId = original
   return replaceEntry(session, entryIndex, next)
+}
+
+/**
+ * Changes how many sets an exercise has in this session (adds empty sets or removes undone ones at the end).
+ * Never removes a set already done. Keeps the current position on a set that exists, and after adding
+ * sets to an exercise whose sets were all done, goes to the first new one.
+ */
+export function setEntrySetCount(session: Session, entryIndex: number, count: number): Session {
+  const entry = session.entries[entryIndex]
+  if (!entry) return session
+  const lastDone = entry.sets.reduce((max, s, i) => (s ? i : max), -1)
+  const n = Math.max(1, lastDone + 1, Math.min(MAX_SETS, Math.round(count)))
+  if (n === entry.sets.length) return session
+
+  const sets =
+    n > entry.sets.length
+      ? [...entry.sets, ...Array.from({ length: n - entry.sets.length }, () => null)]
+      : entry.sets.slice(0, n)
+  const items = session.templateSnapshot.items.map((item, i) => (i === entryIndex ? { ...item, sets: n } : item))
+  const changed = replaceEntry({ ...session, templateSnapshot: { ...session.templateSnapshot, items } }, entryIndex, {
+    ...entry,
+    sets,
+  })
+
+  const { entryIndex: pe, setIndex: ps } = changed.position
+  const posEntry = changed.entries[pe]
+  const invalid = !posEntry || ps >= posEntry.sets.length
+  const onDoneSetOfThis = pe === entryIndex && Boolean(posEntry?.sets[ps])
+  if (!invalid && !onDoneSetOfThis) return changed
+
+  const openHere = sets.findIndex((s) => !s)
+  if (pe === entryIndex && openHere !== -1) return { ...changed, position: { entryIndex, setIndex: openHere } }
+  if (!invalid) return changed
+  const next = buildSteps(items).find((step) => !isStepDone(changed, step))
+  return {
+    ...changed,
+    position: next
+      ? { entryIndex: next.entryIndex, setIndex: next.setIndex }
+      : { entryIndex: pe, setIndex: Math.max(0, (posEntry?.sets.length ?? 1) - 1) },
+  }
 }
 
 export function setEntryNote(session: Session, entryIndex: number, note: string): Session {

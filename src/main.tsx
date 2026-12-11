@@ -3,7 +3,9 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import { App } from './app/App'
 import { requestPersistentStorage } from './db/db'
+import { applyStoredAccent } from './app/theme'
 
+applyStoredAccent()
 void requestPersistentStorage()
 
 const root = document.getElementById('root')

@@ -70,7 +70,7 @@ export function ItemFields({ item, restHidden, restLabel, onChange }: Props) {
       <label className="flex min-h-12 items-center gap-3">
         <input
           type="checkbox"
-          className="h-6 w-6 accent-emerald-400"
+          className="h-6 w-6 accent-accent"
           checked={item.lastSetToFailure}
           onChange={(e) => onChange({ lastSetToFailure: e.target.checked })}
         />

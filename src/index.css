@@ -1,10 +1,39 @@
 @import 'tailwindcss';
 
+/*
+ * Palette "meia-noite": cool blue-tinted darks (replacing Tailwind's zinc, so every bg-zinc-* / text-zinc-*
+ * picks it up) and one bright accent chosen in Ajustes. Text on the accent is always the darkest shade.
+ */
 @theme {
-  --color-accent: #34d399;
-  --color-accent-strong: #10b981;
-  --color-danger: #f87171;
+  --color-zinc-50: #f5f7fa;
+  --color-zinc-100: #e8ecf2;
+  --color-zinc-200: #d1d8e2;
+  --color-zinc-300: #b2bccb;
+  --color-zinc-400: #8b96a9;
+  --color-zinc-500: #6c778a;
+  --color-zinc-600: #465062;
+  --color-zinc-700: #2e3545;
+  --color-zinc-800: #1d2330;
+  --color-zinc-900: #141924;
+  --color-zinc-950: #0a0d14;
+
+  --color-accent: #c3f53c;
+  --color-accent-strong: #a6dc1e;
+  --color-danger: #fb7185;
   --color-warn: #fbbf24;
+}
+
+[data-accent='violeta'] {
+  --color-accent: #a78bfa;
+  --color-accent-strong: #8b6cf3;
+}
+[data-accent='ciano'] {
+  --color-accent: #5eead4;
+  --color-accent-strong: #2dd4bf;
+}
+[data-accent='laranja'] {
+  --color-accent: #fdba74;
+  --color-accent-strong: #fb923c;
 }
 
 :root {
@@ -19,7 +48,15 @@ body,
 }
 
 body {
-  @apply bg-zinc-950 text-zinc-50 antialiased;
+  @apply text-zinc-50 antialiased;
+  background-color: var(--color-zinc-950);
+  /* Soft glow of the accent at the top: depth without extra elements. */
+  background-image: radial-gradient(
+    120% 50% at 50% -10%,
+    color-mix(in oklab, var(--color-accent) 12%, transparent),
+    transparent 70%
+  );
+  background-repeat: no-repeat;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   overscroll-behavior-y: none;
 }

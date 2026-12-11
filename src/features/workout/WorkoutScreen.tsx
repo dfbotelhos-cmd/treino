@@ -1,6 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { db } from '../../db/db'
 import { useExerciseMap, useSettings } from '../../db/hooks'
+import { updateTemplateItem } from '../../db/repos/templates'
 import { formatRest } from '../../lib/format'
 import { progress } from '../../lib/workoutFlow'
 import {
@@ -9,6 +12,7 @@ import {
   jumpToExercise,
   logSet,
   setEntryNote,
+  setEntrySetCount,
   skipRest,
   substituteExercise,
 } from '../../lib/session'
@@ -18,10 +22,13 @@ import { ExerciseView } from './ExerciseView'
 import { NoteSheet } from './NoteSheet'
 import { OverviewSheet } from './OverviewSheet'
 import { RestTimer } from './RestTimer'
+import { SetsSheet } from './SetsSheet'
 import { SubstituteSheet } from './SubstituteSheet'
 import { WorkoutHeader } from './WorkoutHeader'
 
-type Panel = 'none' | 'overview' | 'substitute' | 'note'
+type Panel = 'none' | 'overview' | 'substitute' | 'sets' | 'note'
+
+const NOTICE_MS = 4000
 
 function supersetInfo(items: TemplateItem[], index: number, nameOf: (i: TemplateItem) => string): string | null {
   const item = items[index]
@@ -41,8 +48,17 @@ export function WorkoutScreen({ session }: { session: Session }) {
   const settings = useSettings()
   const navigate = useNavigate()
   const [panel, setPanel] = useState<Panel>('none')
+  const [notice, setNotice] = useState<string | null>(null)
+  // The live template (not the snapshot): to show and save "na ficha" changes. null = deleted.
+  const liveTemplate = useLiveQuery(async () => (await db.templates.get(session.templateId)) ?? null, [session.templateId])
 
-  if (!exercises || !settings) return <p className="text-zinc-400">Carregando…</p>
+  useEffect(() => {
+    if (!notice) return
+    const timer = setTimeout(() => setNotice(null), NOTICE_MS)
+    return () => clearTimeout(timer)
+  }, [notice])
+
+  if (!exercises || !settings || liveTemplate === undefined) return <p className="text-zinc-400">Carregando…</p>
 
   const { entryIndex, setIndex } = session.position
   const entry = session.entries[entryIndex]
@@ -50,6 +66,14 @@ export function WorkoutScreen({ session }: { session: Session }) {
   const { done, total } = progress(session)
   const allDone = done === total
   const nameOf = (id: string | undefined) => (id ? exercises.get(id)?.name : undefined) ?? 'Exercício'
+  const templateItem = liveTemplate?.items.find((i) => i.id === entry?.templateItemId)
+
+  const saveToTemplate = async (patch: Parameters<typeof updateTemplateItem>[2], success: string) => {
+    if (!entry) return
+    const ok = await updateTemplateItem(session.templateId, entry.templateItemId, patch)
+    setNotice(ok ? success : 'Não achei esse exercício na ficha: a mudança valeu só hoje.')
+  }
+  const templateName = liveTemplate?.name ?? session.templateSnapshot.name
 
   const onFinish = async () => {
     const missing = total - done
@@ -74,6 +98,17 @@ export function WorkoutScreen({ session }: { session: Session }) {
         onOverview={() => setPanel('overview')}
         onFinish={() => void onFinish()}
       />
+
+      {session.isDeload && (
+        <p className="mb-3 rounded-xl bg-zinc-900 px-3 py-2 text-sm text-zinc-300">
+          <strong className="text-zinc-50">Semana de deload:</strong> metade das séries, mesma carga, longe da falha.
+        </p>
+      )}
+      {notice && (
+        <p role="status" className="mb-3 rounded-xl bg-accent/15 px-3 py-2 text-sm font-medium text-accent">
+          {notice}
+        </p>
+      )}
 
       {session.restEndsAt !== undefined && !allDone && (
         <RestTimer
@@ -107,10 +142,12 @@ export function WorkoutScreen({ session }: { session: Session }) {
           originalName={entry.substitutedFromId ? nameOf(entry.substitutedFromId) : undefined}
           setIndex={setIndex}
           supersetInfo={supersetInfo(session.templateSnapshot.items, entryIndex, (i) => nameOf(i.exerciseId))}
+          isDeload={session.isDeload}
           settings={settings}
           onConfirm={(values) => update((s) => logSet(s, entryIndex, setIndex, values, Date.now()))}
           onSelectSet={(k) => update((s) => jumpTo(s, entryIndex, k))}
           onSubstitute={() => setPanel('substitute')}
+          onSets={() => setPanel('sets')}
           onNote={() => setPanel('note')}
         />
       )}
@@ -139,10 +176,38 @@ export function WorkoutScreen({ session }: { session: Session }) {
           originalId={entry.substitutedFromId ?? entry.exerciseId}
           currentId={entry.exerciseId}
           exercises={exercises}
+          canSaveToTemplate={Boolean(templateItem)}
           onClose={() => setPanel('none')}
-          onPick={(id) => {
+          onPick={(id, save) => {
             update((s) => substituteExercise(s, entryIndex, id))
             setPanel('none')
+            const picked = exercises.get(id)
+            if (save && picked) {
+              void saveToTemplate(
+                { exerciseId: id, execSecondsPerSet: picked.defaultExecSecondsPerSet },
+                `Ficha ${templateName}: ${picked.name} também nos próximos treinos.`,
+              )
+            }
+          }}
+        />
+      )}
+      {panel === 'sets' && entry && (
+        <SetsSheet
+          exerciseName={nameOf(entry.exerciseId)}
+          current={entry.sets.length}
+          doneCount={entry.sets.filter(Boolean).length}
+          templateSets={session.isDeload ? null : (templateItem?.sets ?? null)}
+          isDeload={session.isDeload}
+          onClose={() => setPanel('none')}
+          onSave={(count, save) => {
+            update((s) => setEntrySetCount(s, entryIndex, count))
+            setPanel('none')
+            if (save) {
+              void saveToTemplate(
+                { sets: count },
+                `Ficha ${templateName}: ${nameOf(entry.exerciseId)} agora com ${count} séries.`,
+              )
+            }
           }}
         />
       )}

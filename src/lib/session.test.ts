@@ -5,7 +5,9 @@ import {
   finishSession,
   jumpToExercise,
   logSet,
+  MAX_SETS,
   setEntryNote,
+  setEntrySetCount,
   skipRest,
   substituteExercise,
 } from './session'
@@ -27,6 +29,52 @@ describe('createSession', () => {
     expect(s.templateSnapshot.items).toEqual(pull.items)
     expect(s.position).toEqual({ entryIndex: 0, setIndex: 0 })
     expect(s.status).toBe('inProgress')
+  })
+
+  it('deload: half the sets (rounded up) in the snapshot and entries, marked as deload', () => {
+    const s = createSession(pull, T0, 's1', { deload: true })
+    expect(s.isDeload).toBe(true)
+    expect(s.templateSnapshot.items.map((i) => i.sets)).toEqual(pull.items.map((i) => Math.ceil(i.sets / 2)))
+    expect(s.entries[0]?.sets).toEqual([null, null])
+    expect(pull.items[0]?.sets).toBe(3) // template untouched
+  })
+})
+
+describe('setEntrySetCount', () => {
+  it('adds empty sets and updates the plan (snapshot) for this session', () => {
+    const s = setEntrySetCount(start(), 0, 4)
+    expect(s.entries[0]?.sets).toEqual([null, null, null, null])
+    expect(s.templateSnapshot.items[0]?.sets).toBe(4)
+    expect(progress(s).total).toBe(progress(start()).total + 1)
+  })
+
+  it('removes undone sets at the end, never a set already done, never below 1 or above the max', () => {
+    let s = logSet(start(), 0, 0, { weightKg: 40, reps: 10 }, T0)
+    s = logSet(s, 0, 1, { weightKg: 40, reps: 10 }, T0 + 1)
+    expect(setEntrySetCount(s, 0, 1).entries[0]?.sets).toHaveLength(2)
+    expect(setEntrySetCount(start(), 1, 0).entries[1]?.sets).toHaveLength(1)
+    expect(setEntrySetCount(start(), 1, 50).entries[1]?.sets).toHaveLength(MAX_SETS)
+  })
+
+  it('removing the set you were on moves to the next set to do', () => {
+    let s = logSet(start(), 0, 0, { weightKg: 40, reps: 10 }, T0)
+    s = logSet(s, 0, 1, { weightKg: 40, reps: 10 }, T0 + 1)
+    expect(s.position).toEqual({ entryIndex: 0, setIndex: 2 })
+    s = setEntrySetCount(s, 0, 2)
+    expect(s.position).toEqual({ entryIndex: 1, setIndex: 0 })
+  })
+
+  it('adding a set to an exercise you just finished goes to the new set', () => {
+    let s = start()
+    for (let k = 0; k < 3; k++) s = logSet(s, 0, k, { weightKg: 40, reps: 10 }, T0 + k)
+    s = jumpToExercise(s, 0) // looking at the finished exercise
+    s = setEntrySetCount(s, 0, 4)
+    expect(s.position).toEqual({ entryIndex: 0, setIndex: 3 })
+  })
+
+  it('same count → same object', () => {
+    const s = start()
+    expect(setEntrySetCount(s, 0, 3)).toBe(s)
   })
 })
 
