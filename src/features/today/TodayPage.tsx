@@ -6,6 +6,7 @@ import { useDeloadStatus, useExerciseMap, useFinishedToday, useTemplateForDay, u
 import { WEEKDAY_LABELS } from '../../lib/labels'
 import { findActiveSession, useWorkoutStore } from '../../store/workoutStore'
 import { DeloadCard } from '../deload/DeloadCard'
+import { BackupReminder } from '../settings/BackupReminder'
 import { TemplateItemList } from '../templates/TemplateItemList'
 import { TimeBadge } from '../templates/TimeBadge'
 
@@ -51,6 +52,8 @@ export function TodayPage() {
           ✓ {s.templateSnapshot.name} feito hoje — ver resumo
         </Link>
       ))}
+      {/* Right after training, not before: the reminder never stands between you and the workout. */}
+      {finishedToday.length > 0 && <BackupReminder />}
 
       {deload && <DeloadCard status={deload} />}
 

@@ -99,7 +99,7 @@ function DayCell({ iso, sessions, isToday, future }: { iso: string; sessions?: S
   }
   return (
     <span
-      className={`mx-auto flex h-11 w-11 items-center justify-center rounded-full ${future ? 'text-zinc-600' : 'text-zinc-300'} ${ring}`}
+      className={`mx-auto flex h-11 w-11 items-center justify-center rounded-full ${future ? 'text-zinc-500' : 'text-zinc-300'} ${ring}`}
     >
       {day}
     </span>

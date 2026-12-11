@@ -24,6 +24,11 @@ export function formatDayMonth(date: Date): string {
   return `${date.getDate()}/${date.getMonth() + 1}`
 }
 
+/** plural(1, 'dia', 'dias') → "1 dia"; plural(3, …) → "3 dias". */
+export function plural(n: number, one: string, many: string): string {
+  return `${n} ${n === 1 ? one : many}`
+}
+
 /** 270 → "4,5 min" (always one decimal at most, pt-BR). */
 export function formatSavedMinutes(sec: number): string {
   const value = Math.round((sec / 60) * 10) / 10

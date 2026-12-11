@@ -26,7 +26,7 @@ export function MealCard({ meal, done, onToggle }: { meal: Meal; done: boolean; 
         </span>
       </label>
       <details className="px-4 pb-3 pl-14">
-        <summary className="flex min-h-10 cursor-pointer items-center text-sm text-zinc-400">Por quê</summary>
+        <summary className="cursor-pointer py-3.5 text-sm text-zinc-400">Por quê</summary>
         <p className="text-sm text-zinc-300">{meal.why}</p>
       </details>
     </li>

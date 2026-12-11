@@ -14,7 +14,7 @@ export function SessionExercises({ session, exercises }: { session: Session; exe
             {e.substitutedFromId && (
               <span className="block text-xs text-zinc-400">no lugar de {nameOf(e.substitutedFromId)}</span>
             )}
-            <span className={`text-sm ${sets.length ? 'text-zinc-300' : 'text-zinc-500'}`}>
+            <span className={`text-sm ${sets.length ? 'text-zinc-300' : 'text-zinc-400'}`}>
               {sets.length ? formatPerformance(sets) : 'não feito'}
             </span>
           </li>

@@ -47,6 +47,12 @@ body,
   height: 100%;
 }
 
+/* Keyboard focus: one clear ring in the accent color everywhere (a tap on a button doesn't show it). */
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
 /* Charts are keyboard-focusable (Recharts accessibility layer): show the ring for keyboard only, not on tap. */
 .recharts-wrapper :focus:not(:focus-visible),
 .recharts-surface:focus:not(:focus-visible) {

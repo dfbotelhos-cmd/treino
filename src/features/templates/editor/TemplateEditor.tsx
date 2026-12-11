@@ -59,7 +59,7 @@ export function TemplateEditor({ initial, exercises }: Props) {
         />
       </div>
 
-      <p role="status" className={`mb-4 text-sm ${valid ? 'text-zinc-500' : 'text-danger'}`}>
+      <p role="status" className={`mb-4 text-sm ${valid ? 'text-zinc-400' : 'text-danger'}`}>
         {valid ? 'Alterações salvas automaticamente.' : 'Não salvo: corrija os campos em vermelho.'}
       </p>
 

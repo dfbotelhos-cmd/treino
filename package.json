@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "typecheck": "tsc -b",
-    "icons": "pwa-assets-generator --preset minimal-2023 public/icon.svg",
+    "icons": "pwa-assets-generator",
     "test": "vitest run",
     "test:watch": "vitest",
     "check": "npm run lint && npm run typecheck && npm run test"

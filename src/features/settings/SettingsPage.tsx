@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
+import { useLocation } from 'react-router'
 import { PageHeader } from '../../components/ui/PageHeader'
-import { ComingSoon } from '../../components/ui/ComingSoon'
 import { NumberStepper } from '../../components/ui/NumberStepper'
 import { Toggle } from '../../components/ui/Toggle'
 import { useDeloadStatus, useSettings } from '../../db/hooks'
@@ -8,12 +8,19 @@ import { updateSettings } from '../../db/repos/settings'
 import { applyAccent, ACCENTS, DEFAULT_ACCENT } from '../../app/theme'
 import { DeloadCard } from '../deload/DeloadCard'
 import { LoadIncrements } from './LoadIncrements'
+import { DataSection } from './DataSection'
 
 const vibrationSupported = typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function'
 
 export function SettingsPage() {
   const settings = useSettings()
   const deload = useDeloadStatus()
+  const { hash } = useLocation()
+  const loaded = Boolean(settings)
+  // "/ajustes#dados" (the backup reminder) opens the page at that section.
+  useEffect(() => {
+    if (loaded && hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' })
+  }, [loaded, hash])
   if (!settings) return <PageHeader title="Ajustes" subtitle="Carregando…" />
   const accent = settings.accent ?? DEFAULT_ACCENT
 
@@ -105,14 +112,16 @@ export function SettingsPage() {
         </p>
       </Section>
 
-      <ComingSoon phase={6}>Backup e restauração em JSON, exportar histórico em CSV.</ComingSoon>
+      <Section title="Dados" id="dados">
+        <DataSection />
+      </Section>
     </>
   )
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({ title, id, children }: { title: string; id?: string; children: ReactNode }) {
   return (
-    <section className="mb-4 rounded-2xl bg-zinc-900 p-4">
+    <section id={id} className="mb-4 scroll-mt-4 rounded-2xl bg-zinc-900 p-4">
       <h2 className="mb-2 text-lg font-semibold">{title}</h2>
       {children}
     </section>

@@ -78,11 +78,11 @@ export function ExerciseView(props: Props) {
           {entry.note ? 'Nota ✓' : 'Nota'}
         </button>
       </div>
-      {started && <p className="mt-1 text-xs text-zinc-500">Troca só antes da 1ª série (as feitas ficam com o exercício certo).</p>}
+      {started && <p className="mt-1 text-sm text-zinc-400">Troca só antes da 1ª série (as feitas ficam com o exercício certo).</p>}
       {entry.note && <p className="mt-2 rounded-xl bg-zinc-900 p-3 text-zinc-300">{entry.note}</p>}
 
-      <details className="mt-3 rounded-xl bg-zinc-900 p-3">
-        <summary className="min-h-8 cursor-pointer font-medium">Técnica e por quê</summary>
+      <details className="mt-3 rounded-xl bg-zinc-900 px-3 open:pb-3">
+        <summary className="cursor-pointer py-3 font-medium">Técnica e por quê</summary>
         <p className="mt-2 text-zinc-300">{exercise?.techniqueNotes}</p>
         {item.notes && <p className="mt-2 text-zinc-300">{item.notes}</p>}
         <p className="mt-2 text-zinc-400">Por quê: {item.why}</p>

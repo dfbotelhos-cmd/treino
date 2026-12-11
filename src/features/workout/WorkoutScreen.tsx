@@ -155,7 +155,7 @@ export function WorkoutScreen({ session }: { session: Session }) {
       <button
         type="button"
         onClick={() => void onDiscard()}
-        className="mt-8 min-h-12 w-full rounded-xl text-sm text-zinc-500"
+        className="mt-8 min-h-12 w-full rounded-xl text-sm text-zinc-400"
       >
         Descartar treino
       </button>

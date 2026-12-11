@@ -55,7 +55,13 @@ O app pede ao navegador armazenamento persistente para que os dados não sejam a
 
 ## Backup
 
-Exportar/importar JSON e exportar CSV chegam na Fase 6 (Ajustes → Dados).
+Os dados existem só no celular. Em **Ajustes → Dados**:
+
+- **Salvar backup (JSON):** um arquivo com tudo (treinos, fichas, exercícios, pesagens, dieta e ajustes). No celular abre a tela de compartilhar: mande para o Google Drive, para o e-mail ou salve em Arquivos. No computador, o arquivo é baixado.
+- **Restaurar backup…:** escolha o arquivo. O app mostra o que tem nele e pede confirmação, porque **substitui todos os dados do aparelho**. Se o arquivo não for um backup válido, nada muda.
+- **Trocar de celular:** no antigo, "Salvar backup" → no novo, abrir o app → Ajustes → Dados → "Restaurar backup…".
+- O app lembra de fazer backup a cada 2 semanas (em Ajustes e na tela Hoje, depois do treino).
+- **CSV:** "Séries" (uma linha por série feita) e "Pesagens" (com a média de 4 semanas), com `;` entre colunas e vírgula decimal para abrir direto no Excel ou no Planilhas Google. Servem para ver os dados, não para restaurar.
 
 ## Estrutura
 
@@ -63,7 +69,7 @@ Exportar/importar JSON e exportar CSV chegam na Fase 6 (Ajustes → Dados).
 src/
   app/          rotas, layout, barra inferior, aviso de atualização
   lib/          regras de negócio puras + testes (tempo, progressão, 1RM, deload, volume,
-                sequência, peso corporal, dieta/vitamina C, datas)
+                sequência, peso corporal, dieta/vitamina C, backup, CSV, datas)
   db/           Dexie (schema versionado), seed dos docs, hooks
   features/     telas: today, templates, progress, diet, settings
   components/   componentes de UI reutilizáveis
@@ -73,6 +79,19 @@ src/
 Migrações: o schema do Dexie é versionado em `src/db/db.ts`. Nunca editar uma versão existente; criar `version(n + 1)` com `upgrade()` para migrar sem apagar o histórico.
 
 ## CHANGELOG
+
+### Fase 6 — Dados e polimento
+- **Backup e restauração em JSON** (Ajustes → Dados): o arquivo tem versão, é conferido antes de restaurar (mensagem em português se estiver errado) e a restauração é tudo-ou-nada, então um arquivo ruim nunca deixa o app pela metade. No celular, salvar abre a tela de compartilhar (Drive, e-mail, Arquivos).
+- **Lembrete de backup** a cada 2 semanas, mostrado depois do treino (nunca antes, para não atrapalhar).
+- **CSV** de séries e de pesagens, no formato que o Excel em português abre direto. Um texto digitado que comece com `=`, `+`, `-` ou `@` sai como texto, nunca como fórmula.
+- **Acessibilidade:** todo texto com contraste de pelo menos 4,5:1 (4 textos clareados), todo toque com pelo menos 48 px (2 ajustados), anel de foco na cor de destaque para quem usa teclado, alerta em vermelho sempre com ⚠ (nunca só a cor) e tabela com os números de cada gráfico.
+- **Ícones do PWA:** no Android e no iPhone o ícone agora é escuro até a borda (antes tinha um contorno branco quando o celular recortava em círculo).
+- **Critérios de pronto**, conferidos com testes automáticos:
+  - funciona sem internet: todas as telas vão para o cache na primeira abertura;
+  - Push e Pull estimados em 60 e 71,5 min;
+  - uma série registrada em até 2 toques;
+  - fechar e reabrir no meio do treino não perde nada;
+  - backup salvo aqui e restaurado num banco vazio (como outro navegador) traz tudo de volta.
 
 ### Fase 5 — Dieta
 Aba **Dieta** com o cardápio base do doc (6 refeições, ~3.145 kcal e ~158 g de proteína):
