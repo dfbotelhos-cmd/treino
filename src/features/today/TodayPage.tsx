@@ -1,39 +1,92 @@
+import { useState } from 'react'
+import { Link, Navigate, useNavigate } from 'react-router'
+import { useLiveQuery } from 'dexie-react-hooks'
 import { PageHeader } from '../../components/ui/PageHeader'
-import { ComingSoon } from '../../components/ui/ComingSoon'
-import { useExerciseMap, useTemplateForDay } from '../../db/hooks'
+import { useExerciseMap, useFinishedToday, useTemplateForDay, useTemplates } from '../../db/hooks'
 import { WEEKDAY_LABELS } from '../../lib/labels'
+import { findActiveSession, useWorkoutStore } from '../../store/workoutStore'
 import { TemplateItemList } from '../templates/TemplateItemList'
 import { TimeBadge } from '../templates/TimeBadge'
 
 export function TodayPage() {
   const day = new Date().getDay()
-  const template = useTemplateForDay(day)
+  const planned = useTemplateForDay(day)
+  const templates = useTemplates()
   const exercises = useExerciseMap()
+  const finishedToday = useFinishedToday()
+  const active = useLiveQuery(async () => (await findActiveSession()) ?? null)
+  const start = useWorkoutStore((s) => s.start)
+  const navigate = useNavigate()
+  const [pickedId, setPickedId] = useState<string | null>(null)
   const weekday = WEEKDAY_LABELS[day] ?? ''
 
-  if (template === undefined || !exercises) {
+  // A workout in progress always comes first: reopening the app goes straight back to it.
+  if (active) return <Navigate to="/treino" replace />
+  if (planned === undefined || !exercises || !templates || active === undefined || !finishedToday) {
     return <PageHeader title="Hoje" subtitle="Carregando…" />
   }
 
-  if (template === null) {
-    return (
-      <>
-        <PageHeader title="Hoje" subtitle={`${weekday} — descanso`} />
-        <p className="text-lg text-zinc-300">Dia de descanso. Músculo cresce na recuperação. 😴</p>
-      </>
-    )
+  const template = templates.find((t) => t.id === pickedId) ?? planned
+  const onStart = async () => {
+    if (!template) return
+    await start(template.id)
+    void navigate('/treino')
   }
 
   return (
     <>
-      <PageHeader title={template.name} subtitle={`${weekday} · ${template.items.length} exercícios`} />
-      <div className="mb-4">
-        <TimeBadge template={template} />
-      </div>
-      <div className="mb-4">
-        <ComingSoon phase={2}>Modo academia: registrar séries, cronômetro de descanso e retomada.</ComingSoon>
-      </div>
-      <TemplateItemList items={template.items} exercises={exercises} />
+      <PageHeader
+        title={template?.name ?? 'Descanso'}
+        subtitle={`${weekday}${template ? ` · ${template.items.length} exercícios` : ''}`}
+      />
+
+      {finishedToday.map((s) => (
+        <Link
+          key={s.id}
+          to={`/treino/resumo/${s.id}`}
+          className="mb-3 flex min-h-12 items-center rounded-xl bg-accent/15 px-4 font-semibold text-accent"
+        >
+          ✓ {s.templateSnapshot.name} feito hoje — ver resumo
+        </Link>
+      ))}
+
+      {template ? (
+        <>
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <TimeBadge template={template} />
+          </div>
+          <button
+            type="button"
+            onClick={() => void onStart()}
+            disabled={!template.items.length}
+            className="mb-4 min-h-16 w-full rounded-2xl bg-accent text-xl font-bold text-zinc-950 active:bg-accent-strong disabled:opacity-40"
+          >
+            Iniciar treino
+          </button>
+        </>
+      ) : (
+        <p className="mb-4 text-lg text-zinc-300">Dia de descanso. Músculo cresce na recuperação. 😴</p>
+      )}
+
+      <label className="mb-4 flex items-center gap-3">
+        <span className="shrink-0 text-sm text-zinc-400">Treinar outra ficha</span>
+        <select
+          value={pickedId ?? ''}
+          onChange={(e) => setPickedId(e.target.value || null)}
+          className="min-h-12 flex-1 rounded-xl bg-zinc-800 px-3 text-base"
+        >
+          <option value="">{planned ? `${planned.name} (do dia)` : 'Descanso (do dia)'}</option>
+          {templates
+            .filter((t) => t.id !== planned?.id)
+            .map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name}
+              </option>
+            ))}
+        </select>
+      </label>
+
+      {template && <TemplateItemList items={template.items} exercises={exercises} />}
     </>
   )
 }

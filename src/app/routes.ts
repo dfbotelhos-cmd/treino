@@ -6,15 +6,20 @@ import { TemplateEditorPage } from '../features/templates/TemplateEditorPage'
 import { LibraryPage } from '../features/library/LibraryPage'
 import { ExerciseEditPage } from '../features/library/ExerciseEditPage'
 import { SettingsPage } from '../features/settings/SettingsPage'
+import { WorkoutPage } from '../features/workout/WorkoutPage'
+import { SummaryPage } from '../features/workout/SummaryPage'
 
 // Progress (charts) and Diet are lazy-loaded so they don't slow down opening "Hoje".
 // The library lives under /fichas so the "Fichas" tab stays highlighted.
 export const routes: RouteObject[] = [
+  // Gym mode: full screen, no bottom bar.
+  { path: '/treino', Component: WorkoutPage },
   {
     path: '/',
     Component: Layout,
     children: [
       { index: true, Component: TodayPage },
+      { path: 'treino/resumo/:sessionId', Component: SummaryPage },
       { path: 'fichas', Component: TemplatesPage },
       { path: 'fichas/biblioteca', Component: LibraryPage },
       { path: 'fichas/biblioteca/:exerciseId', Component: ExerciseEditPage },

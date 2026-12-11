@@ -77,7 +77,8 @@ export interface SessionEntry {
   exerciseId: string
   substitutedFromId?: string
   note: string
-  sets: SetLog[]
+  /** One slot per planned set; null = not done yet. */
+  sets: (SetLog | null)[]
 }
 
 export type SessionStatus = 'inProgress' | 'finished' | 'abandoned'

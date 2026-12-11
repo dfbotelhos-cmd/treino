@@ -55,6 +55,18 @@ Migrações: o schema do Dexie é versionado em `src/db/db.ts`. Nunca editar uma
 
 ## CHANGELOG
 
+### Fase 2 — Modo academia
+- "Hoje" → **Iniciar treino** (ou "Treinar outra ficha"). Tela cheia, sem barra inferior, tela não apaga (Wake Lock).
+- Um exercício por vez: carga e reps grandes, já preenchidos (carga que você já usou hoje → senão a da última vez; reps da última vez). **1 toque** registra a série; 2 se mudar algo.
+- "Última vez: 3×10 com 20 kg" e "Meta de hoje" (a meta ganha a progressão automática na Fase 3).
+- Superset: A1 → B1 sem descanso → descanso → A2…
+- Cronômetro de descanso automático com −15 s / +15 s / Pular; bipe + vibração no fim (ligáveis em Ajustes; no iPhone o som respeita o silencioso e não há vibração).
+- Trocar exercício (substitutos primeiro, ou qualquer da biblioteca) só neste treino, antes da 1ª série dele; a ficha não muda.
+- Nota rápida por exercício (com atalhos: "Dor no ombro", "Máquina ocupada"…).
+- Lista de exercícios para pular/voltar; tocar numa série feita corrige.
+- Cada toque é salvo na hora no aparelho: fechar e reabrir o app volta na mesma série, com o descanso certo.
+- Resumo: duração real × estimada, volume (séries × reps × carga; halteres contam os dois), séries feitas, recordes de carga e de 1RM estimado (Epley), notas.
+
 ### Fase 1 — Fichas e biblioteca
 - Fichas: criar, editar, duplicar, excluir e reordenar (↑ ↓). Excluir uma ficha transforma os dias dela em descanso.
 - Semana: escolher a ficha de cada dia (ou descanso).
