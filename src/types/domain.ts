@@ -138,3 +138,23 @@ export interface MetaEntry {
   key: string
   value: string | number
 }
+
+/** The person behind the account (one record, id 'me'). Synced with the cloud. */
+export interface Profile {
+  id: 'me'
+  /** When the privacy terms were accepted (ms), and which version of the text. */
+  consentAt?: number
+  consentVersion?: number
+}
+
+/** A local change waiting to go to the cloud. Written in the same transaction as the change itself. */
+export interface OutboxEntry {
+  seq?: number
+  /** `${table}~${primary key}`: one key per record, for merging. */
+  key: string
+  table: string
+  pk: string | number
+  op: 'put' | 'delete'
+  /** Client time of the change (ms): the newest change of a record wins. */
+  at: number
+}

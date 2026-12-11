@@ -9,6 +9,8 @@ import { applyAccent, ACCENTS, DEFAULT_ACCENT } from '../../app/theme'
 import { DeloadCard } from '../deload/DeloadCard'
 import { LoadIncrements } from './LoadIncrements'
 import { DataSection } from './DataSection'
+import { AccountSection } from './AccountSection'
+import { useAccount } from '../../cloud/accountFlow'
 
 const vibrationSupported = typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function'
 
@@ -16,6 +18,7 @@ export function SettingsPage() {
   const settings = useSettings()
   const deload = useDeloadStatus()
   const { hash } = useLocation()
+  const signedIn = useAccount((s) => s.uid !== null)
   const loaded = Boolean(settings)
   // "/ajustes#dados" (the backup reminder) opens the page at that section.
   useEffect(() => {
@@ -115,6 +118,12 @@ export function SettingsPage() {
       <Section title="Dados" id="dados">
         <DataSection />
       </Section>
+
+      {signedIn && (
+        <Section title="Conta" id="conta">
+          <AccountSection />
+        </Section>
+      )}
     </>
   )
 }

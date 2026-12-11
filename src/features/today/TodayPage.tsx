@@ -7,6 +7,7 @@ import { WEEKDAY_LABELS } from '../../lib/labels'
 import { findActiveSession, useWorkoutStore } from '../../store/workoutStore'
 import { DeloadCard } from '../deload/DeloadCard'
 import { BackupReminder } from '../settings/BackupReminder'
+import { useAccount } from '../../cloud/accountFlow'
 import { TemplateItemList } from '../templates/TemplateItemList'
 import { TimeBadge } from '../templates/TimeBadge'
 
@@ -21,6 +22,8 @@ export function TodayPage() {
   const start = useWorkoutStore((s) => s.start)
   const navigate = useNavigate()
   const [pickedId, setPickedId] = useState<string | null>(null)
+  // With an account the data is already in the cloud: no "only on this phone" backup nag.
+  const inCloud = useAccount((s) => s.uid !== null)
   const weekday = WEEKDAY_LABELS[day] ?? ''
 
   // A workout in progress always comes first: reopening the app goes straight back to it.
@@ -53,7 +56,7 @@ export function TodayPage() {
         </Link>
       ))}
       {/* Right after training, not before: the reminder never stands between you and the workout. */}
-      {finishedToday.length > 0 && <BackupReminder />}
+      {finishedToday.length > 0 && !inCloud && <BackupReminder />}
 
       {deload && <DeloadCard status={deload} />}
 

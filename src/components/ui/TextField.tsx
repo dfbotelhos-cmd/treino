@@ -8,9 +8,12 @@ interface Props {
   error?: string
   placeholder?: string
   required?: boolean
+  /** Single-line only. Defaults to 'text'. */
+  type?: 'text' | 'email' | 'password'
+  autoComplete?: string
 }
 
-export function TextField({ label, value, onChange, multiline, error, placeholder, required }: Props) {
+export function TextField({ label, value, onChange, multiline, error, placeholder, required, type = 'text', autoComplete }: Props) {
   const id = useId()
   const errorId = `${id}-error`
   const className = `w-full rounded-xl bg-zinc-800 px-3 py-3 text-base outline-none focus:ring-2 focus:ring-accent ${
@@ -34,7 +37,7 @@ export function TextField({ label, value, onChange, multiline, error, placeholde
       {multiline ? (
         <textarea {...common} rows={3} onChange={(e) => onChange(e.target.value)} />
       ) : (
-        <input {...common} type="text" onChange={(e) => onChange(e.target.value)} />
+        <input {...common} type={type} autoComplete={autoComplete} onChange={(e) => onChange(e.target.value)} />
       )}
       {error && (
         <p id={errorId} className="mt-1 text-sm text-danger">

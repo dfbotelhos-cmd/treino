@@ -1,6 +1,6 @@
 # Treino — Hipertrofia
 
-App pessoal (PWA) para programar, executar e acompanhar treinos de hipertrofia. Funciona 100% offline; os dados ficam só no celular (IndexedDB).
+App (PWA) para programar, executar e acompanhar treinos de hipertrofia. Funciona 100% offline: os dados ficam no celular (IndexedDB) e, com conta, também numa cópia na nuvem (Firebase).
 
 Dados iniciais (seed) vêm de dois documentos pessoais, `docs/treino-hipertrofia-v1.md` e `docs/dieta-ganho-massa-v1.md`. Eles têm dados pessoais e ficam só no computador (`docs/` está no `.gitignore`); o que o app usa já está em `src/db/seed/`.
 
@@ -28,7 +28,7 @@ O Vite mostra um endereço `Network: http://192.168.x.x:5173`. Abra esse endere�
 
 ## Publicar (GitHub Pages)
 
-A instalação no celular exige HTTPS, por isso o app é publicado no GitHub Pages (gratuito). É só um site estático: não há servidor nem banco, e os treinos registrados continuam só no aparelho.
+A instalação no celular exige HTTPS, por isso o app é publicado no GitHub Pages (gratuito). O site é estático; as contas e a cópia na nuvem usam o Firebase (veja abaixo).
 
 Configuração (uma vez):
 1. Criar um repositório **público e vazio** no GitHub (sem README, sem .gitignore, sem licença).
@@ -53,9 +53,49 @@ Abra o endereço do GitHub Pages:
 
 O app pede ao navegador armazenamento persistente para que os dados não sejam apagados automaticamente. Mesmo assim, faça backup.
 
+## Contas e nuvem (Firebase)
+
+Cada pessoa entra com e-mail e senha ou com Google. **Depois do primeiro login, o app abre direto naquele aparelho, mesmo sem internet.** Os dados ficam no aparelho e são copiados para a nuvem quando há conexão, então trocar de celular é só entrar.
+
+Enquanto `src/cloud/config.ts` tiver `firebaseConfig = null`, as contas ficam desligadas e o app funciona como antes, só no aparelho.
+
+### Configurar (uma vez, no plano gratuito, sem cartão)
+
+1. Abra <https://console.firebase.google.com> com sua conta Google → **Criar projeto** (ex.: `treino-app`). O Google Analytics não é necessário.
+2. **Authentication → Começar → Método de login:**
+   - ative **E-mail/senha** (só a primeira chave);
+   - ative **Google** e escolha o e-mail de suporte.
+3. **Authentication → Configurações → Domínios autorizados → Adicionar domínio:** `dfbotelhos-cmd.github.io`.
+4. **Authentication → Modelos:** em cada modelo, mude o idioma para **Português (Brasil)** (opcional; é o e-mail de "esqueci minha senha").
+5. **Firestore Database → Criar banco de dados:**
+   - local `southamerica-east1 (São Paulo)`;
+   - **modo de produção**;
+   - depois, na aba **Regras**, cole o conteúdo de [`firestore.rules`](firestore.rules) e toque em **Publicar**. Assim cada conta só acessa os próprios registros.
+6. **Configurações do projeto (engrenagem) → Seus apps → ícone Web `</>`:**
+   - apelido `treino-web`, sem Hosting → **Registrar app**;
+   - copie o bloco `firebaseConfig` para `src/cloud/config.ts`. Ele não é segredo: todo app web publica esses valores, e quem protege os dados são as regras do passo 5.
+7. `git push`: a próxima versão publicada já pede login.
+
+### Como funciona
+
+- **Um banco por conta no aparelho:** num celular compartilhado, os dados de cada pessoa ficam separados.
+- **Fila de envio:** toda alteração entra numa fila na mesma gravação. A fila sobe:
+  - ao abrir o app;
+  - quando a internet volta;
+  - ao voltar para o app;
+  - 2 segundos depois de cada mudança.
+  
+  Se a mesma coisa mudou em dois aparelhos, vale a mudança mais recente.
+- **Dados de antes do login:** no primeiro login, o app pergunta se leva para a conta os treinos salvos no aparelho.
+- **Privacidade (LGPD):** antes de usar, a pessoa lê o que é guardado e para quê, e confirma que tem 18 anos ou que o responsável concorda.
+- **Ajustes → Conta:**
+  - mostra o e-mail e se está tudo salvo na nuvem;
+  - **Sair**;
+  - **Apagar conta:** confirma com a senha ou com o Google e apaga a nuvem, o login e o aparelho.
+- **Limite:** no iPhone, "Entrar com Google" pode falhar no app instalado na Tela de Início, porque o iOS limita janelas de login. E-mail e senha sempre funcionam.
 ## Backup
 
-Os dados existem só no celular. Em **Ajustes → Dados**:
+Sem conta, os dados existem só no celular. Com conta, eles também ficam na nuvem, e o backup vira uma cópia extra. Em **Ajustes → Dados**:
 
 - **Salvar backup (JSON):** um arquivo com tudo (treinos, fichas, exercícios, pesagens, dieta e ajustes). No celular abre a tela de compartilhar: mande para o Google Drive, para o e-mail ou salve em Arquivos. No computador, o arquivo é baixado.
 - **Restaurar backup…:** escolha o arquivo. O app mostra o que tem nele e pede confirmação, porque **substitui todos os dados do aparelho**. Se o arquivo não for um backup válido, nada muda.
@@ -70,8 +110,9 @@ src/
   app/          rotas, layout, barra inferior, aviso de atualização
   lib/          regras de negócio puras + testes (tempo, progressão, 1RM, deload, volume,
                 sequência, peso corporal, dieta/vitamina C, backup, CSV, datas)
-  db/           Dexie (schema versionado), seed dos docs, hooks
-  features/     telas: today, templates, progress, diet, settings
+  db/           Dexie (schema versionado), seed dos docs, hooks, fila de envio para a nuvem
+  cloud/        contas e sincronização (Firebase carregado só quando precisa)
+  features/     telas: auth (login, privacidade), today, templates, progress, diet, settings
   components/   componentes de UI reutilizáveis
   types/        modelo de dados
 ```
@@ -79,6 +120,37 @@ src/
 Migrações: o schema do Dexie é versionado em `src/db/db.ts`. Nunca editar uma versão existente; criar `version(n + 1)` com `upgrade()` para migrar sem apagar o histórico.
 
 ## CHANGELOG
+
+### Fase 7 — Contas e nuvem
+- **Login:**
+  - e-mail e senha, com "Esqueci minha senha";
+  - **Entrar com Google**;
+  - erros explicados em português.
+- **Entrada direta:** depois do primeiro login, o app abre direto naquele aparelho, mesmo sem internet. O login é só conferido em segundo plano.
+- **Nuvem (Firebase):**
+  - cada alteração entra numa fila na mesma gravação, então nada fica salvo sem ir para a fila;
+  - a fila sobe quando há internet e só sai da fila depois que a nuvem confirma;
+  - se a mesma coisa mudou em dois aparelhos, vale a mudança mais recente;
+  - o Firebase só é baixado quando é usado e fica guardado para uso offline.
+- **Um banco por conta no aparelho:** num celular compartilhado, os dados não se misturam.
+- **Dados de antes do login:** o app mostra o que encontrou e pergunta se leva para a conta ou começa do zero.
+- **Privacidade (LGPD):**
+  - tela de consentimento antes de usar, com confirmação de idade ou de responsável;
+  - a versão do texto fica guardada, para pedir de novo quando ele mudar (Fase 9).
+- **Ajustes → Conta:**
+  - e-mail e estado da nuvem ("Tudo salvo na nuvem", "3 alterações aguardando envio");
+  - **Sair**;
+  - **Apagar conta**, confirmada com senha ou Google: apaga a nuvem, o login e os dados do aparelho.
+- **Regras do Firestore** (`firestore.rules`): cada conta só lê e grava os próprios registros, no formato esperado.
+- **Sem Firebase configurado, nada muda:** o app continua funcionando só no aparelho.
+- Com conta, a tela Hoje não mostra mais o lembrete de backup, porque os dados já estão na nuvem.
+- **Testes:** 217 no total. Cobrem:
+  - a fila;
+  - a sincronização entre dois aparelhos, incluindo a mudança mais nova e registros salvos no mesmo instante;
+  - criar conta, consentir, reabrir sem internet;
+  - levar dados antigos;
+  - um aparelho novo receber os dados;
+  - sair e apagar conta.
 
 ### Fase 6 — Dados e polimento
 - **Backup e restauração em JSON** (Ajustes → Dados): o arquivo tem versão, é conferido antes de restaurar (mensagem em português se estiver errado) e a restauração é tudo-ou-nada, então um arquivo ruim nunca deixa o app pela metade. No celular, salvar abre a tela de compartilhar (Drive, e-mail, Arquivos).

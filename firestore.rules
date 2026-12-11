@@ -1,0 +1,26 @@
+rules_version = '2';
+
+// Paste this in Firebase console → Firestore Database → Rules → Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Each account reads and writes only its own records: users/{uid}/records/{table~id}.
+    match /users/{uid}/records/{recordId} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['table', 'pk', 'data', 'clientAt', 'updatedAt'])
+        && request.resource.data.table is string
+        && (request.resource.data.pk is string || request.resource.data.pk is number)
+        && (request.resource.data.data == null
+            || (request.resource.data.data is string && request.resource.data.data.size() < 500000))
+        && request.resource.data.clientAt is number
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    // Everything else is closed.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
