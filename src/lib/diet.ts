@@ -1,6 +1,32 @@
 /*
- * Diet math and the vitamin C filter. Pure: the menu, the "evitar" list and the targets come in as arguments.
+ * Diet math and the "evitar" filter. Pure: the menu, the "evitar" list and the targets come in as arguments.
  */
+
+import type { DietPlan } from '../types/plan'
+
+/** A meal as the Dieta tab shows it (the doc's menu or a generated one). */
+export interface MenuMeal {
+  id: string
+  time: string
+  name: string
+  description: string
+  kcal: number
+  proteinG: number
+  why: string
+}
+
+/** The generated menu in the tab's shape: the portions joined with " + ". */
+export function mealsFromPlan(plan: DietPlan): MenuMeal[] {
+  return plan.meals.map((m) => ({
+    id: m.id,
+    time: m.time,
+    name: m.name,
+    description: m.items.map((i) => i.text).join(' + '),
+    kcal: m.kcal,
+    proteinG: m.proteinG,
+    why: m.why,
+  }))
+}
 
 export interface MealNumbers {
   id: string

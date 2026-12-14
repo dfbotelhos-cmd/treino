@@ -4,7 +4,10 @@ import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { routes } from '../../app/routes'
 import { db } from '../../db/db'
+import { seedExercises } from '../../db/seed/exercises'
 import { toIsoDate } from '../../lib/dates'
+import { buildPlan } from '../../lib/plan/buildPlan'
+import { sampleAnswers } from '../../test/answers'
 import './DietPage' // lazy route: load it before the tests
 
 function renderAt(path: string) {
@@ -56,6 +59,28 @@ describe('Dieta', () => {
     expect(screen.getByText(/120 g peixe/)).toBeInTheDocument()
     const avoid = screen.getByRole('list', { name: 'Evitar ou limitar' })
     expect(within(avoid).getByText(/laranja/)).toHaveClass('text-danger')
+  })
+
+  it('with a plan from the first questions: its menu, allergens in red, no vitamin C lists', async () => {
+    const answers = sampleAnswers({ allergies: ['peanut'], dislikedFoodIds: ['ovo'], mealsPerDay: 4 })
+    const plan = buildPlan(answers, seedExercises, new Date(2026, 11, 11))
+    await db.settings.update('app', { dietPlan: plan.diet, dietTargets: { kcal: plan.energy.kcal, proteinG: plan.energy.proteinG } })
+    renderAt('/dieta')
+
+    const menu = await screen.findByRole('list', { name: 'Cardápio do dia' })
+    expect(within(menu).getAllByRole('checkbox')).toHaveLength(4)
+    expect(screen.getByRole('region', { name: 'Alergias' })).toHaveTextContent('Sem amendoim')
+    expect(screen.queryByRole('list', { name: 'Evitar ou limitar' })).not.toBeInTheDocument()
+    expect(screen.getByText(/refaça as perguntas em Ajustes/)).toBeInTheDocument()
+
+    const input = screen.getByRole('textbox', { name: 'Posso comer?' })
+    await userEvent.type(input, 'paçoca de amendoim')
+    const checker = screen.getByRole('region', { name: 'Posso comer?' })
+    expect(within(checker).getByRole('status')).toHaveTextContent('Evite: paçoca, amendoim')
+    expect(within(checker).getByText('amendoim', { selector: 'mark' })).toHaveClass('text-danger')
+    await userEvent.clear(input)
+    await userEvent.type(input, 'omelete de ovo')
+    expect(within(checker).getByRole('status')).toHaveTextContent('Evite: ovo')
   })
 
   it('targets come from Ajustes', async () => {

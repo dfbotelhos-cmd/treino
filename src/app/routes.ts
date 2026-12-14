@@ -9,11 +9,16 @@ import { SettingsPage } from '../features/settings/SettingsPage'
 import { WorkoutPage } from '../features/workout/WorkoutPage'
 import { SummaryPage } from '../features/workout/SummaryPage'
 
-// Progress (charts) and Diet are lazy-loaded so they don't slow down opening "Hoje".
+// Progress (charts), Diet and the first questions are lazy-loaded so they don't slow down opening "Hoje".
 // The library lives under /fichas so the "Fichas" tab stays highlighted.
 export const routes: RouteObject[] = [
   // Gym mode: full screen, no bottom bar.
   { path: '/treino', Component: WorkoutPage },
+  // The first questions again (from Ajustes): also full screen.
+  {
+    path: '/perguntas',
+    lazy: () => import('../features/onboarding/RedoQuestionsPage').then((m) => ({ Component: m.RedoQuestionsPage })),
+  },
   {
     path: '/',
     Component: Layout,

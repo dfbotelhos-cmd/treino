@@ -20,6 +20,11 @@ async function acceptPrivacy() {
   await user.click(screen.getByRole('button', { name: 'Continuar' }))
 }
 
+/** Right after consent come the first questions; these tests keep the current workouts and diet. */
+async function skipQuestions() {
+  await userEvent.click(await screen.findByRole('button', { name: 'Pular — manter o treino e a dieta atuais' }))
+}
+
 afterEach(async () => {
   resetAccountFlowForTests()
   window.location.hash = '#/'
@@ -40,9 +45,12 @@ describe('accounts', () => {
     await user.click(screen.getAllByRole('button', { name: 'Criar conta' }).at(-1)!)
 
     await acceptPrivacy()
+    expect(await screen.findByRole('heading', { name: 'Vamos montar seu plano' })).toBeInTheDocument()
+    await skipQuestions()
     await nav()
-    const consent = await db.profile.get('me')
-    expect(consent?.consentVersion).toBe(1)
+    const profile = await db.profile.get('me')
+    expect(profile?.consentVersion).toBe(1)
+    expect(profile?.onboarding?.status).toBe('skipped')
     expect((await db.outbox.toArray()).some((e) => e.key === 'profile~me')).toBe(true)
 
     // Close and reopen the app with no internet: Firebase never answers, the app opens anyway.
@@ -82,17 +90,18 @@ describe('accounts', () => {
     expect(await screen.findByText('2 pesagens')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Levar para minha conta' }))
     await acceptPrivacy()
+    await skipQuestions()
     await nav()
     expect(await db.bodyWeights.count()).toBe(2)
     expect((await db.outbox.toArray()).filter((e) => e.table === 'bodyWeights')).toHaveLength(2)
   })
 
-  it("a new device gets the account's data and consent from the cloud", async () => {
+  it("a new device gets the account's data, consent and first answers from the cloud", async () => {
     const user = userEvent.setup()
     const { api, remoteOf } = mockCloud()
     const remote = remoteOf('u-ana@exemplo.com')
     await remote.push([
-      { key: 'profile~me', table: 'profile', pk: 'me', data: JSON.stringify({ id: 'me', consentAt: 1, consentVersion: 1 }), clientAt: 1 },
+      { key: 'profile~me', table: 'profile', pk: 'me', data: JSON.stringify({ id: 'me', consentAt: 1, consentVersion: 1, onboarding: { status: 'done', at: 1 } }), clientAt: 1 },
       { key: 'bodyWeights~2026-12-01', table: 'bodyWeights', pk: '2026-12-01', data: JSON.stringify({ date: '2026-12-01', kg: 58 }), clientAt: 1 },
     ])
     render(<AppGate />)
@@ -103,6 +112,7 @@ describe('accounts', () => {
 
     await nav()
     expect(screen.queryByRole('heading', { name: 'Seus dados' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Vamos montar seu plano' })).not.toBeInTheDocument()
     expect((await db.bodyWeights.get('2026-12-01'))?.kg).toBe(58)
   })
 
@@ -113,10 +123,11 @@ describe('accounts', () => {
     render(<AppGate />)
     await start(api)
     await acceptPrivacy()
+    await skipQuestions()
     await user.click(await screen.findByRole('link', { name: /Ajustes/ }))
     expect(await screen.findByText('ana@exemplo.com')).toBeInTheDocument()
 
-    // Sign out → login screen; sign back in → straight to the app (consent was given).
+    // Sign out → login screen; sign back in → straight to the app (consent given, questions skipped).
     await user.click(screen.getByRole('button', { name: 'Sair' }))
     await user.type(await screen.findByLabelText('E-mail'), 'ana@exemplo.com')
     await user.type(screen.getByLabelText('Senha'), 'certa')

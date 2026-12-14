@@ -1,6 +1,8 @@
 import Dexie from 'dexie'
 import { create } from 'zustand'
 import { accountDbName, db, openAccountDb, openLocalDb } from '../db/db'
+import { needsOnboarding } from '../db/repos/plan'
+import { clearDraft, draftKey } from '../features/onboarding/draft'
 import { useWorkoutStore } from '../store/workoutStore'
 import { cloudEnabled } from './config'
 import { loadCloud, type CloudApi, type CloudUser } from './cloud'
@@ -14,6 +16,7 @@ export type Screen =
   | { kind: 'signedOut'; notice?: string }
   | { kind: 'legacy'; summary: LegacySummary }
   | { kind: 'consent' }
+  | { kind: 'onboarding' } // first questions: workout and diet built from the answers
   | { kind: 'ready' }
   | { kind: 'error'; message: string }
 
@@ -109,6 +112,7 @@ async function nextScreen(accountDb = db): Promise<Screen> {
   const summary = await legacyOffer(accountDb)
   if (summary) return { kind: 'legacy', summary }
   if (!(await hasConsent(accountDb))) return { kind: 'consent' }
+  if (await needsOnboarding(accountDb)) return { kind: 'onboarding' }
   return { kind: 'ready' }
 }
 
@@ -135,6 +139,11 @@ export async function chooseLegacy(take: boolean): Promise<void> {
 
 export async function acceptConsent(): Promise<void> {
   await giveConsent(db)
+  set({ screen: await nextScreen() })
+}
+
+/** The first questions were answered (plan in use) or skipped: open the app. */
+export function finishOnboarding(): void {
   set({ screen: { kind: 'ready' } })
 }
 
@@ -157,6 +166,7 @@ export async function deleteAccount(): Promise<void> {
   await api.deleteCurrentUser()
   await leaveAccount('Sua conta e todos os seus dados foram apagados.')
   await deleteLocalAccountData(uid)
+  clearDraft(draftKey(uid))
 }
 
 function readLastUid(): string | null {

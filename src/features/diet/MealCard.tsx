@@ -1,8 +1,15 @@
-import type { Meal } from '../../db/seed/diet'
-import { AvoidText } from './AvoidText'
+import type { MenuMeal } from '../../lib/diet'
+import { AvoidText, type AvoidRule } from './AvoidText'
+
+interface Props {
+  meal: MenuMeal
+  done: boolean
+  rule: AvoidRule
+  onToggle: () => void
+}
 
 /** One meal of the menu: the whole top of the card marks it as done (48 px+ target). */
-export function MealCard({ meal, done, onToggle }: { meal: Meal; done: boolean; onToggle: () => void }) {
+export function MealCard({ meal, done, rule, onToggle }: Props) {
   return (
     <li className={`rounded-2xl bg-zinc-900 ${done ? 'ring-1 ring-accent/40' : ''}`}>
       <label className="flex cursor-pointer gap-3 p-4 pb-2">
@@ -17,7 +24,7 @@ export function MealCard({ meal, done, onToggle }: { meal: Meal; done: boolean; 
           <span className="block text-sm text-zinc-400">{meal.time}</span>
           <span className="block font-semibold">{meal.name}</span>
           <span className="mt-1 block text-zinc-300">
-            <AvoidText text={meal.description} />
+            <AvoidText text={meal.description} rule={rule} />
           </span>
           <span className="mt-1 block text-sm">
             <strong>{meal.kcal.toLocaleString('pt-BR')} kcal</strong>

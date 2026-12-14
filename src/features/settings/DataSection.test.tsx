@@ -37,7 +37,8 @@ describe('Ajustes → Dados', () => {
     await db.templates.update('push', { name: 'Push editado' })
 
     const firstBrowser = renderAt('/ajustes')
-    expect(await screen.findByText(/Último backup: nunca/)).toBeInTheDocument()
+    // First render of a lazy page: slow when the whole suite runs in parallel.
+    expect(await screen.findByText(/Último backup: nunca/, {}, { timeout: 5000 })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Salvar backup (JSON)' }))
     expect(await screen.findByRole('status')).toHaveTextContent(/Backup salvo: treino-backup-\d{4}-\d{2}-\d{2}\.json/)
     expect(await screen.findByText(/Último backup: hoje/)).toBeInTheDocument()

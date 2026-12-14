@@ -1,3 +1,5 @@
+import type { DietPlan, OnboardingAnswers } from './plan'
+
 export const MUSCLE_GROUPS = [
   'chest',
   'back',
@@ -49,6 +51,8 @@ export interface TemplateItem {
   notes: string
   /** Consecutive items sharing this id form a superset. */
   supersetGroupId?: string
+  /** Load the person told in the first questions: the suggestion for the very first session. */
+  startKg?: number
 }
 
 export interface WorkoutTemplate {
@@ -129,6 +133,8 @@ export interface Settings {
   previousDeloadWeekStart?: string
   /** Highlight color of the interface. */
   accent?: AccentName
+  /** Menu built from the first questions. Absent = the menu from the diet doc. */
+  dietPlan?: DietPlan
 }
 
 export const ACCENT_NAMES = ['lima', 'violeta', 'ciano', 'laranja'] as const
@@ -145,6 +151,9 @@ export interface Profile {
   /** When the privacy terms were accepted (ms), and which version of the text. */
   consentAt?: number
   consentVersion?: number
+  /** First questions: answered (plan built) or skipped. Absent = not asked yet. */
+  onboarding?: { status: 'done' | 'skipped'; at: number }
+  answers?: OnboardingAnswers
 }
 
 /** A local change waiting to go to the cloud. Written in the same transaction as the change itself. */

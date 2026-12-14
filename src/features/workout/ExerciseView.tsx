@@ -28,7 +28,11 @@ export function ExerciseView(props: Props) {
   const step = exercise ? settings.loadIncrements[exercise.equipment] : 2.5
   const last = sessions ? (lastPerformance(sessions, entry.exerciseId) ?? null) : undefined
   const suggestion = sessions
-    ? suggestProgression(exerciseHistory(sessions, entry.exerciseId), item, step, { deload: props.isDeload })
+    ? suggestProgression(exerciseHistory(sessions, entry.exerciseId), item, step, {
+        deload: props.isDeload,
+        // The informed load belongs to the planned exercise, not to a substitute.
+        startKg: entry.exerciseId === item.exerciseId ? item.startKg : undefined,
+      })
     : undefined
   const started = entry.sets.some(Boolean)
 

@@ -81,7 +81,8 @@ export function suggestProgression(
   sessions: readonly (readonly SetLog[])[],
   item: ProgressionItem,
   incrementKg: number,
-  options: { deload?: boolean } = {},
+  /** startKg: the load the person said they lift today (first questions), used only the first time. */
+  options: { deload?: boolean; startKg?: number } = {},
 ): ProgressionSuggestion {
   const last = sessions.find((s) => s.length > 0)
   const lastW = last ? workingWeight(last) : null
@@ -98,6 +99,13 @@ export function suggestProgression(
   }
 
   if (!last || lastW === null) {
+    if (options.startKg) {
+      return {
+        kind: 'first',
+        weightKg: options.startKg,
+        reason: `Primeira vez: comece com ${formatKg(options.startKg)}, a carga que você informou, e ajuste para sobrarem ${rirText(item)} reps na reserva.`,
+      }
+    }
     return {
       kind: 'first',
       weightKg: null,

@@ -93,6 +93,49 @@ Enquanto `src/cloud/config.ts` tiver `firebaseConfig = null`, as contas ficam de
   - **Sair**;
   - **Apagar conta:** confirma com a senha ou com o Google e apaga a nuvem, o login e o aparelho.
 - **Limite:** no iPhone, "Entrar com Google" pode falhar no app instalado na Tela de Início, porque o iOS limita janelas de login. E-mail e senha sempre funcionam.
+
+## Perguntas iniciais e plano montado
+
+Depois de criar a conta e aceitar a privacidade, um bot faz cerca de 20 perguntas e monta uma ficha de treino e um cardápio. Funciona sem internet: são perguntas e regras fixas no app, sem IA. Dá para **Pular** e manter o treino e a dieta atuais, e para **Refazer perguntas** depois em Ajustes.
+
+- **Perguntas:**
+  - idade, sexo, altura, peso, objetivo e peso-meta;
+  - experiência, dias e tempo por treino, horário;
+  - equipamentos, dores ou lesões, exercícios favoritos e evitados, cargas atuais;
+  - estilo de alimentação, alergias e intolerâncias, alimentos que não come e que mais gosta, refeições por dia.
+- **Respostas conferidas:**
+  - idade a partir de 13 anos;
+  - peso-meta na direção do objetivo e nunca abaixo do IMC 18,5;
+  - de 2 a 6 dias de treino.
+- **As respostas ficam guardadas no aparelho até o fim.** Se o app fechar no meio, ele volta de onde parou. "Voltar" e tocar numa resposta deixam mudar qualquer uma.
+- **Treino** (funções puras em `src/lib/plan/`):
+  - a divisão sai dos dias: 2–3 dias corpo todo, 4 superior/inferior, 5 Push/Pull/Pernas + Superior/Inferior, 6 Push/Pull/Pernas 2×;
+  - 10 a 18 séries por músculo grande por semana, conforme a experiência;
+  - compostos primeiro, só com o equipamento disponível;
+  - corta séries e exercícios até caber no tempo do treino, e avisa o que ficou abaixo;
+  - tira os exercícios que forçam a articulação com dor e manda procurar médico ou fisioterapeuta;
+  - usa só os exercícios da biblioteca do doc;
+  - a carga informada vira a sugestão do primeiro treino.
+- **Calorias:**
+  - Mifflin-St Jeor + atividade leve + o gasto do treino;
+  - +10% para quem tem menos de 18 anos, porque ainda está crescendo;
+  - ganhar: +300 kcal. Perder: −15%, no máximo −500 kcal, e só −10% para menores de 18.
+- **Macros:**
+  - proteína: 2 g por kg;
+  - gordura: ~27% das calorias;
+  - carboidrato: o resto.
+- **Cardápio:**
+  - montado com 42 alimentos da **tabela TACO** (4ª ed., NEPA/UNICAMP), conferidos um a um em tabelatacoonline.com.br;
+  - porções com limites realistas;
+  - pré e pós-treino conforme o horário;
+  - trocas equivalentes.
+- **Alergias:**
+  - nenhum alimento com elas entra no cardápio;
+  - na Dieta, aparecem em vermelho com ⚠;
+  - o "Posso comer?" passa a conferir alergias e alimentos que a pessoa não come.
+- **Menores de 18:** sem déficit agressivo, sem suplementos, e com o aviso para validar com nutricionista ou médico.
+- **Usar o plano** troca as fichas, a semana e a dieta, e grava o peso de hoje e a meta de peso. O histórico de treinos continua. As respostas vão para a conta; o cardápio e as metas também entram no backup.
+
 ## Backup
 
 Sem conta, os dados existem só no celular. Com conta, eles também ficam na nuvem, e o backup vira uma cópia extra. Em **Ajustes → Dados**:
@@ -109,10 +152,12 @@ Sem conta, os dados existem só no celular. Com conta, eles também ficam na nuv
 src/
   app/          rotas, layout, barra inferior, aviso de atualização
   lib/          regras de negócio puras + testes (tempo, progressão, 1RM, deload, volume,
-                sequência, peso corporal, dieta/vitamina C, backup, CSV, datas)
+                sequência, peso corporal, dieta/vitamina C, backup, CSV, datas);
+                plan/: gerador de treino, calorias, tabela TACO e cardápio
   db/           Dexie (schema versionado), seed dos docs, hooks, fila de envio para a nuvem
   cloud/        contas e sincronização (Firebase carregado só quando precisa)
-  features/     telas: auth (login, privacidade), today, templates, progress, diet, settings
+  features/     telas: auth (login, privacidade), onboarding (perguntas iniciais), today,
+                templates, progress, diet, settings
   components/   componentes de UI reutilizáveis
   types/        modelo de dados
 ```
@@ -120,6 +165,47 @@ src/
 Migrações: o schema do Dexie é versionado em `src/db/db.ts`. Nunca editar uma versão existente; criar `version(n + 1)` com `upgrade()` para migrar sem apagar o histórico.
 
 ## CHANGELOG
+
+### Fase 8 — Perguntas iniciais e plano montado
+- **Bot de perguntas:**
+  - aparece logo depois de criar a conta e aceitar a privacidade;
+  - cerca de 20 perguntas em formato de conversa, que funcionam sem internet;
+  - "Voltar", tocar numa resposta para mudar, e volta de onde parou se o app fechar.
+- **Pular:** mantém o treino e a dieta atuais. As perguntas ficam em **Ajustes → Seu plano → Refazer perguntas**, que abre na lista de respostas.
+- **Treino montado pelas respostas:**
+  - divisão pelos dias;
+  - 10 a 18 séries por músculo grande por semana, conforme a experiência;
+  - só equipamentos disponíveis, sem os exercícios que forçam uma dor marcada;
+  - favoritos sempre entram;
+  - cabe no tempo do treino;
+  - tudo com o porquê de cada escolha.
+- **Primeira carga:** a carga informada nas perguntas vira a sugestão do primeiro treino ("comece com 40 kg, a carga que você informou").
+- **Calorias e macros:**
+  - Mifflin-St Jeor + atividade + treino, com +10% para quem está crescendo;
+  - a tela mostra de onde vem cada número;
+  - data estimada para chegar à meta de peso.
+- **Cardápio:**
+  - 42 alimentos da tabela TACO, conferidos um a um;
+  - porções em medidas de casa ("2 pães franceses (100 g)");
+  - pré e pós-treino conforme o horário;
+  - trocas equivalentes.
+- **Alergias:**
+  - nunca entram no cardápio;
+  - aparecem em vermelho com ⚠ na Dieta;
+  - o "Posso comer?" confere alergias e alimentos que a pessoa não come.
+- **Avisos honestos:**
+  - quando as escolhas não deixam chegar à proteína ou às calorias da meta, o plano diz quanto falta;
+  - menores de 18: sem déficit agressivo, sem suplementos e com aviso para validar com nutricionista ou médico.
+- **Dieta e Ajustes** usam o plano montado quando ele existe. Sem plano, continua o cardápio do doc com a lista de vitamina C.
+- As telas de perguntas só são baixadas quando usadas, então o app abre tão rápido quanto antes.
+- **Testes:** 266 no total (217 → 266). Cobrem:
+  - divisão, volume, tempo, lesões e determinismo do treino;
+  - fórmulas de calorias e datas;
+  - tabela TACO;
+  - alergias e estilos de dieta;
+  - validação das respostas;
+  - o bot inteiro até usar o plano;
+  - pular, refazer e retomar depois de fechar.
 
 ### Fase 7 — Contas e nuvem
 - **Login:**

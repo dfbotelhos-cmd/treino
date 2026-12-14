@@ -59,6 +59,13 @@ describe('suggestProgression', () => {
     expect(r.reason).toContain('1–2 reps na reserva')
   })
 
+  it('first time with a load from the first questions: starts there', () => {
+    const r = suggestProgression([], item, 2, { startKg: 42.5 })
+    expect(r).toMatchObject({ kind: 'first', weightKg: 42.5 })
+    expect(r.reason).toContain('42,5 kg, a carga que você informou')
+    expect(suggestProgression([sets(20, 12, 11, 10)], item, 2, { startKg: 42.5 }).weightKg).toBe(20)
+  })
+
   it('top of the range in every set → increase, with the reason in one sentence', () => {
     const r = suggestProgression([sets(20, 12, 12, 12)], item, 2)
     expect(r.kind).toBe('increase')

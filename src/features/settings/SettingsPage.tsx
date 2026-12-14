@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
-import { useLocation } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { NumberStepper } from '../../components/ui/NumberStepper'
 import { Toggle } from '../../components/ui/Toggle'
@@ -30,6 +30,19 @@ export function SettingsPage() {
   return (
     <>
       <PageHeader title="Ajustes" />
+
+      <Section title="Seu plano">
+        <p className="mb-3 text-sm text-zinc-400">
+          Responda de novo às perguntas iniciais para montar outra ficha e outro cardápio. Os treinos que você já fez
+          continuam no histórico.
+        </p>
+        <Link
+          to="/perguntas"
+          className="flex min-h-12 items-center justify-center rounded-xl bg-zinc-800 px-4 font-semibold text-zinc-50"
+        >
+          Refazer perguntas
+        </Link>
+      </Section>
 
       <Section title="Cor de destaque">
         <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="Cor de destaque">
@@ -97,7 +110,7 @@ export function SettingsPage() {
             label="Calorias (kcal)"
             value={settings.dietTargets.kcal}
             step={50}
-            min={1500}
+            min={1200}
             max={5000}
             onChange={(kcal) => void updateSettings({ dietTargets: { ...settings.dietTargets, kcal } })}
           />
@@ -111,7 +124,10 @@ export function SettingsPage() {
           />
         </div>
         <p className="mt-2 text-sm text-zinc-400">
-          Do seu plano de dieta: ~3.000 kcal e ~160 g. Mude só com orientação de nutricionista.
+          {settings.dietPlan
+            ? `Do plano montado pelas perguntas: ~${settings.dietPlan.kcal.toLocaleString('pt-BR')} kcal e ~${settings.dietPlan.proteinG} g.`
+            : 'Do seu plano de dieta: ~3.000 kcal e ~160 g.'}{' '}
+          Mude só com orientação de nutricionista.
         </p>
       </Section>
 

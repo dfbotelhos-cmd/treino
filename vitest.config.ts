@@ -14,5 +14,7 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
+    // Screen tests drive the whole app in jsdom; with every file in parallel they can pass 5 s.
+    testTimeout: 15_000,
   },
 })

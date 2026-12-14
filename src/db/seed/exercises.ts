@@ -107,3 +107,14 @@ export const seedExercises: Exercise[] = defs.map((d) => ({
   defaultExecSecondsPerSet: d.exec,
   substituteIds: substitutesOf(d.id),
 }))
+
+const SEED_INDEX = new Map(defs.map((d, i) => [d.id, i]))
+
+/**
+ * The library in the doc's order, which is its priority within each muscle (the database returns it sorted by id).
+ * Exercises the person created come last, by name.
+ */
+export function inSeedOrder(list: readonly Exercise[]): Exercise[] {
+  const rank = (e: Exercise) => SEED_INDEX.get(e.id) ?? defs.length
+  return [...list].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'pt-BR'))
+}
