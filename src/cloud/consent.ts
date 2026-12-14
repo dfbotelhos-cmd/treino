@@ -1,10 +1,10 @@
 import type { AppDB } from '../db/db'
 
 /**
- * Version of the privacy text. Raise it when the text changes in a way people must agree to again
- * (Phase 9: the help chat sends questions to the AI).
+ * Version of the privacy text. Raise it when the text changes in a way people must agree to again.
+ * 2 (Phase 9): the help chat sends questions and a plan summary to the AI (Anthropic), through Cloudflare.
  */
-export const CONSENT_VERSION = 1
+export const CONSENT_VERSION = 2
 
 export async function hasConsent(db: AppDB): Promise<boolean> {
   const profile = await db.profile.get('me')

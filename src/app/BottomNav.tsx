@@ -1,4 +1,6 @@
 import { NavLink } from 'react-router'
+import { TOUR_STEPS } from '../lib/tour'
+import { useTour } from '../features/tour/tourStore'
 import { NavIcon, type NavIconName } from './NavIcon'
 
 const ITEMS: { to: string; label: string; icon: NavIconName }[] = [
@@ -10,6 +12,8 @@ const ITEMS: { to: string; label: string; icon: NavIconName }[] = [
 ]
 
 export function BottomNav() {
+  // During the tour, the tab being presented gets a ring.
+  const tourPath = useTour((s) => (s.step === null ? null : (TOUR_STEPS[s.step]?.path ?? null)))
   return (
     <nav
       aria-label="Navegação principal"
@@ -22,9 +26,9 @@ export function BottomNav() {
               to={item.to}
               end={item.to === '/'}
               className={({ isActive }) =>
-                `flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-medium ${
+                `flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl text-xs font-medium ${
                   isActive ? 'text-accent' : 'text-zinc-400'
-                }`
+                } ${tourPath === item.to ? 'bg-accent/10 ring-2 ring-accent ring-inset' : ''}`
               }
             >
               <NavIcon name={item.icon} />

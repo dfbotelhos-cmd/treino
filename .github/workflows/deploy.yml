@@ -26,6 +26,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      # Only the Claude SDK (no wrangler): the help chat server is type-checked and tested with the app.
+      - run: npm ci --prefix worker --omit=dev
       - run: npm run check
       - run: npm run build
       - uses: actions/configure-pages@v6

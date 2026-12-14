@@ -9,7 +9,7 @@ import { SettingsPage } from '../features/settings/SettingsPage'
 import { WorkoutPage } from '../features/workout/WorkoutPage'
 import { SummaryPage } from '../features/workout/SummaryPage'
 
-// Progress (charts), Diet and the first questions are lazy-loaded so they don't slow down opening "Hoje".
+// Progress (charts), Diet, Help and the first questions are lazy-loaded so they don't slow down opening "Hoje".
 // The library lives under /fichas so the "Fichas" tab stays highlighted.
 export const routes: RouteObject[] = [
   // Gym mode: full screen, no bottom bar.
@@ -43,6 +43,8 @@ export const routes: RouteObject[] = [
         lazy: () => import('../features/diet/DietPage').then((m) => ({ Component: m.default })),
       },
       { path: 'ajustes', Component: SettingsPage },
+      // Help (the "?" in the page headers): the chat is only downloaded when opened.
+      { path: 'ajuda', lazy: () => import('../features/help/HelpPage').then((m) => ({ Component: m.default })) },
     ],
   },
 ]

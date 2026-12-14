@@ -1,4 +1,5 @@
 import { Outlet } from 'react-router'
+import { TourOverlay } from '../features/tour/TourOverlay'
 import { BottomNav } from './BottomNav'
 import { UpdateBanner } from './UpdateBanner'
 
@@ -10,6 +11,7 @@ export function Layout() {
         <Outlet />
       </main>
       <BottomNav />
+      <TourOverlay />
     </div>
   )
 }

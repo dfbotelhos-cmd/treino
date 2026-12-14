@@ -96,7 +96,7 @@ Enquanto `src/cloud/config.ts` tiver `firebaseConfig = null`, as contas ficam de
 
 ## Perguntas iniciais e plano montado
 
-Depois de criar a conta e aceitar a privacidade, um bot faz cerca de 20 perguntas e monta uma ficha de treino e um cardápio. Funciona sem internet: são perguntas e regras fixas no app, sem IA. Dá para **Pular** e manter o treino e a dieta atuais, e para **Refazer perguntas** depois em Ajustes.
+Depois de criar a conta e aceitar a privacidade, um bot faz cerca de 20 perguntas e monta uma ficha de treino e um cardápio. Funciona sem internet: são perguntas e regras fixas no app, sem IA (a IA fica só no chat de ajuda). Dá para **Pular** e manter o treino e a dieta atuais, e para **Refazer perguntas** depois em Ajustes.
 
 - **Perguntas:**
   - idade, sexo, altura, peso, objetivo e peso-meta;
@@ -136,6 +136,46 @@ Depois de criar a conta e aceitar a privacidade, um bot faz cerca de 20 pergunta
 - **Menores de 18:** sem déficit agressivo, sem suplementos, e com o aviso para validar com nutricionista ou médico.
 - **Usar o plano** troca as fichas, a semana e a dieta, e grava o peso de hoje e a meta de peso. O histórico de treinos continua. As respostas vão para a conta; o cardápio e as metas também entram no backup.
 
+## Tour e chat de ajuda
+
+- **Tour:** logo depois das perguntas iniciais (respondidas ou puladas), o assistente apresenta cada aba: Hoje, Fichas, Progresso, Dieta, Ajustes e Ajuda. A aba da vez fica destacada na barra de baixo. Aparece uma vez por conta (dá para pular) e pode ser visto de novo na tela **Ajuda**.
+- **Ajuda:** o **?** no alto das telas abre o chat. Ele responde sobre o app e tira dúvidas de treino e dieta usando a IA Claude (modelo Opus 5.5).
+  - Precisa de conta e de internet. O resto do app continua funcionando sem.
+  - Contas de e-mail confirmam o endereço uma vez (link por e-mail); contas Google já vêm confirmadas.
+  - Limite de 20 mensagens por pessoa por dia (zera à meia-noite de Brasília).
+  - A resposta aparece aos poucos, o que ajuda com internet lenta. Dá para **Parar** e começar uma **Nova conversa**.
+  - O assistente recebe a pergunta, as últimas mensagens da conversa e um resumo do plano (idade, peso, metas, fichas, alergias). Nunca o nome nem o e-mail.
+  - A conversa fica só no aparelho e é apagada ao sair da conta ou apagar a conta.
+- **Segurança:** o assistente segue regras para quem pode ser menor de idade: não indica anabolizantes, remédios, dietas extremas nem suplementos para menores de 18, manda procurar médico em caso de dor ou mal-estar e indica o CVV (188) se a pessoa falar em se machucar.
+
+### Como o chat funciona por dentro
+
+```
+celular (app) ──login do Firebase──▶ servidor na Cloudflare (worker/) ──chave secreta──▶ Claude (Anthropic)
+```
+
+- O app é um site estático, então **a chave da Anthropic nunca pode ficar nele**: quem chama o Claude é um servidor pequeno (Cloudflare Worker, pasta `worker/`), onde a chave fica guardada como segredo.
+- O servidor confere o login de cada pedido (assinatura do Google), exige o e-mail confirmado, conta as mensagens do dia e só então chama o Claude.
+- Se uma checagem de segurança da Anthropic recusar uma pergunta por engano, ela tenta de novo no modelo que recomenda (`fallbacks: "default"`).
+- As instruções fixas do assistente ficam em cache na Anthropic, o que deixa cada mensagem mais barata e rápida.
+- Custo com o Opus 5.5: cerca de US$ 0,02 a 0,03 por mensagem. O Haiku 5.5 sai uns 40× mais barato.
+
+### Ligar o chat (uma vez)
+
+Enquanto `assistantUrl` for `null` em `src/cloud/config.ts`, a tela Ajuda mostra só o tour e avisa que o chat ainda não foi ligado.
+
+1. **Conta na Anthropic:** os termos exigem 18 anos, então quem cria é o pai, a mãe ou o responsável.
+   - Em <https://console.anthropic.com>, crie a conta e compre créditos (ex.: US$ 5) **com a recarga automática desligada**. Assim o gasto nunca passa do que foi comprado.
+   - Crie uma chave de API com o nome `treino-assistente`. Ela só vai ser colada no passo 5.
+2. **Conta na Cloudflare** (plano grátis): <https://dash.cloudflare.com/sign-up>. Se os termos pedirem 18 anos, também fica com o responsável.
+3. No terminal, dentro da pasta do projeto: `cd worker` e depois `npx wrangler login`. Abre o navegador para autorizar.
+4. `npx wrangler kv namespace create LIMITS`. Copie o `id` que aparece para o lugar de `COLE_AQUI_O_ID_DO_KV` em [`worker/wrangler.toml`](worker/wrangler.toml).
+5. `npx wrangler secret put ANTHROPIC_API_KEY` e cole a chave quando pedir (ela não aparece na tela).
+6. `npm run deploy`. No fim aparece o endereço, algo como `https://treino-assistente.<nome>.workers.dev`. Abrindo esse endereço no navegador deve aparecer "Assistente do Treino no ar."
+7. Coloque esse endereço em `assistantUrl` (`src/cloud/config.ts`) e dê `git push`.
+
+Para trocar o modelo (`claude-haiku-5-5`) ou o limite diário, mude `MODEL` ou `DAILY_LIMIT` em `worker/wrangler.toml` e rode `npm run deploy` de novo dentro de `worker/`. O app não precisa de atualização.
+
 ## Backup
 
 Sem conta, os dados existem só no celular. Com conta, eles também ficam na nuvem, e o backup vira uma cópia extra. Em **Ajustes → Dados**:
@@ -152,12 +192,13 @@ Sem conta, os dados existem só no celular. Com conta, eles também ficam na nuv
 src/
   app/          rotas, layout, barra inferior, aviso de atualização
   lib/          regras de negócio puras + testes (tempo, progressão, 1RM, deload, volume,
-                sequência, peso corporal, dieta/vitamina C, backup, CSV, datas);
+                sequência, peso corporal, dieta/vitamina C, backup, CSV, datas, tour, chat);
                 plan/: gerador de treino, calorias, tabela TACO e cardápio
   db/           Dexie (schema versionado), seed dos docs, hooks, fila de envio para a nuvem
   cloud/        contas e sincronização (Firebase carregado só quando precisa)
-  features/     telas: auth (login, privacidade), onboarding (perguntas iniciais), today,
-                templates, progress, diet, settings
+  features/     telas: auth (login, privacidade), onboarding (perguntas iniciais), tour,
+                help (chat de ajuda), today, templates, progress, diet, settings
+worker/         servidor do chat de ajuda (Cloudflare Worker): login, limite diário, Claude
   components/   componentes de UI reutilizáveis
   types/        modelo de dados
 ```
@@ -165,6 +206,36 @@ src/
 Migrações: o schema do Dexie é versionado em `src/db/db.ts`. Nunca editar uma versão existente; criar `version(n + 1)` com `upgrade()` para migrar sem apagar o histórico.
 
 ## CHANGELOG
+
+### Fase 9 — Tour e chat de ajuda
+- **Tour pelas abas:** o assistente apresenta Hoje, Fichas, Progresso, Dieta, Ajustes e Ajuda logo depois das perguntas iniciais.
+  - aparece uma vez por conta, salvo na nuvem;
+  - dá para pular;
+  - dá para rever em Ajuda.
+- **Botão ? em todas as telas:** abre a tela Ajuda.
+- **Chat com o Claude (Opus 5.5):**
+  - só para quem tem conta, com e-mail confirmado;
+  - 20 mensagens por dia;
+  - respostas aparecem aos poucos;
+  - sugestões de perguntas, Parar, Tentar de novo e Nova conversa.
+- **O que o assistente recebe:** a conversa recente e um resumo do plano para responder com os números da pessoa. Nunca nome nem e-mail. A conversa fica só no aparelho.
+- **Servidor do chat** em `worker/` (Cloudflare Worker):
+  - a chave da Anthropic fica só lá;
+  - confere o login do Firebase sem biblioteca extra;
+  - limite diário por conta;
+  - repetição automática se uma checagem de segurança recusar por engano;
+  - instruções em cache.
+- **Privacidade versão 2:** explica o chat com IA (Anthropic, nos EUA, passando pela Cloudflare). Quem já tinha aceitado vê "O que mudou" e aceita de novo.
+- **Confirmação de e-mail:** pela tela Ajuda ("Enviar link" e "Já confirmei").
+- **Testes:** 311 no total (266 → 311). Cobrem:
+  - login (assinatura, projeto, validade, chave desconhecida);
+  - limite diário e o horário de Brasília;
+  - validação da conversa;
+  - o servidor inteiro com um Claude simulado (resposta aos poucos, recusa, falha devolve a mensagem);
+  - o resumo do plano;
+  - o chat na tela (envio, limite, conexão caindo, confirmação de e-mail);
+  - o tour;
+  - o novo aceite da privacidade.
 
 ### Fase 8 — Perguntas iniciais e plano montado
 - **Bot de perguntas:**

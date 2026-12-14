@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import Dexie from 'dexie'
 import { AppDB, DB_NAME, accountDbName, db } from '../../db/db'
 import { resetAccountFlowForTests, startAccountFlow, useAccount } from '../../cloud/accountFlow'
+import { CONSENT_VERSION } from '../../cloud/consent'
 import type { CloudApi } from '../../cloud/cloud'
 import { mockCloud } from '../../test/mockCloud'
 import { AppGate } from './AppGate'
@@ -49,7 +50,7 @@ describe('accounts', () => {
     await skipQuestions()
     await nav()
     const profile = await db.profile.get('me')
-    expect(profile?.consentVersion).toBe(1)
+    expect(profile?.consentVersion).toBe(CONSENT_VERSION)
     expect(profile?.onboarding?.status).toBe('skipped')
     expect((await db.outbox.toArray()).some((e) => e.key === 'profile~me')).toBe(true)
 
@@ -101,7 +102,7 @@ describe('accounts', () => {
     const { api, remoteOf } = mockCloud()
     const remote = remoteOf('u-ana@exemplo.com')
     await remote.push([
-      { key: 'profile~me', table: 'profile', pk: 'me', data: JSON.stringify({ id: 'me', consentAt: 1, consentVersion: 1, onboarding: { status: 'done', at: 1 } }), clientAt: 1 },
+      { key: 'profile~me', table: 'profile', pk: 'me', data: JSON.stringify({ id: 'me', consentAt: 1, consentVersion: CONSENT_VERSION, onboarding: { status: 'done', at: 1 } }), clientAt: 1 },
       { key: 'bodyWeights~2026-12-01', table: 'bodyWeights', pk: '2026-12-01', data: JSON.stringify({ date: '2026-12-01', kg: 58 }), clientAt: 1 },
     ])
     render(<AppGate />)
@@ -116,9 +117,28 @@ describe('accounts', () => {
     expect((await db.bodyWeights.get('2026-12-01'))?.kg).toBe(58)
   })
 
+  it('asks again when the privacy text changed, saying what changed', async () => {
+    const user = userEvent.setup()
+    const { api, remoteOf } = mockCloud()
+    await remoteOf('u-ana@exemplo.com').push([
+      { key: 'profile~me', table: 'profile', pk: 'me', data: JSON.stringify({ id: 'me', consentAt: 1, consentVersion: 1, onboarding: { status: 'done', at: 1 } }), clientAt: 1 },
+    ])
+    render(<AppGate />)
+    await start(api)
+    await user.type(await screen.findByLabelText('E-mail'), 'ana@exemplo.com')
+    await user.type(screen.getByLabelText('Senha'), 'certa')
+    await user.click(screen.getByRole('button', { name: 'Entrar' }))
+
+    expect(await screen.findByText(/agora há um chat de ajuda com IA/, {}, { timeout: 3000 })).toBeInTheDocument()
+    expect(screen.getByText('Assistente com IA')).toBeInTheDocument()
+    await acceptPrivacy()
+    await nav()
+    expect((await db.profile.get('me'))?.consentVersion).toBe(CONSENT_VERSION)
+  })
+
   it('signs out, and deletes the account with everything in the cloud and on the device', async () => {
     const user = userEvent.setup()
-    const ana = { uid: 'u-ana@exemplo.com', email: 'ana@exemplo.com', providers: ['password'] }
+    const ana = { uid: 'u-ana@exemplo.com', email: 'ana@exemplo.com', providers: ['password'], emailVerified: false }
     const { api, remoteOf } = mockCloud(ana)
     render(<AppGate />)
     await start(api)

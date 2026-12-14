@@ -1,0 +1,20 @@
+# Help chat server. Publish with: npm run deploy (inside this folder), after `npx wrangler login`.
+name = "treino-assistente"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+# No usage data from this tool to Cloudflare.
+send_metrics = false
+
+[vars]
+FIREBASE_PROJECT_ID = "treino-app-91912"
+ALLOWED_ORIGINS = "https://dfbotelhos-cmd.github.io,http://localhost:5173"
+# claude-opus-5-5 by default; claude-haiku-5-5 is about 40× cheaper. Change here and publish again.
+MODEL = "claude-opus-5-5"
+DAILY_LIMIT = "20"
+
+# Daily message counters. Create with: npx wrangler kv namespace create LIMITS
+# and paste the id it prints below.
+[[kv_namespaces]]
+binding = "LIMITS"
+id = "COLE_AQUI_O_ID_DO_KV"

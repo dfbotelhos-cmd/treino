@@ -8,3 +8,6 @@ coverage
 
 # Personal source docs (age, weight, name): kept only on this computer, never in the public repo.
 docs/
+
+# Cloudflare Worker (help chat): local state of the wrangler tool.
+.wrangler/

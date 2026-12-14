@@ -154,6 +154,8 @@ export interface Profile {
   /** First questions: answered (plan built) or skipped. Absent = not asked yet. */
   onboarding?: { status: 'done' | 'skipped'; at: number }
   answers?: OnboardingAnswers
+  /** Tour of the tabs after the first questions: seen to the end or skipped. Absent = not shown yet. */
+  tour?: { status: 'done' | 'skipped'; at: number }
 }
 
 /** A local change waiting to go to the cloud. Written in the same transaction as the change itself. */

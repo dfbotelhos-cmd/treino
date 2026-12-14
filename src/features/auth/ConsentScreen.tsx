@@ -1,6 +1,9 @@
 import { useState, type ReactNode } from 'react'
+import { useLiveQuery } from 'dexie-react-hooks'
 import { Button } from '../../components/ui/Button'
 import { acceptConsent, signOutAccount } from '../../cloud/accountFlow'
+import { CONSENT_VERSION } from '../../cloud/consent'
+import { db } from '../../db/db'
 import { AuthShell } from './AuthShell'
 
 const POINTS: { title: string; text: string }[] = [
@@ -15,6 +18,10 @@ const POINTS: { title: string; text: string }[] = [
   {
     title: 'Onde fica',
     text: 'Neste aparelho e numa cópia na nuvem (Google Firebase) ligada à sua conta, para você não perder nada e poder usar em outro aparelho. Só a sua conta acessa esses dados.',
+  },
+  {
+    title: 'Assistente com IA',
+    text: 'O chat de ajuda (o ? no alto das telas) usa a IA Claude, da empresa Anthropic (EUA). Só quando você manda uma pergunta, ela e um resumo do seu plano (idade, peso, metas, treinos, alergias e restrições; sem nome nem e-mail) passam pelo servidor do app na Cloudflare e vão para a Anthropic, que escreve a resposta. A conversa fica só neste aparelho; o servidor guarda apenas quantas mensagens a conta mandou no dia, por 2 dias.',
   },
   {
     title: 'Dados de saúde',
@@ -35,6 +42,8 @@ export function ConsentScreen() {
   const [agreed, setAgreed] = useState(false)
   const [ageOk, setAgeOk] = useState(false)
   const [busy, setBusy] = useState(false)
+  // Someone who agreed to an older text sees what changed.
+  const agreedBefore = useLiveQuery(() => db.profile.get('me').then((p) => p?.consentVersion ?? 0), [], 0)
 
   async function run(action: () => Promise<void>) {
     setBusy(true)
@@ -47,6 +56,12 @@ export function ConsentScreen() {
 
   return (
     <AuthShell title="Seus dados" subtitle="Antes de começar, veja como o app cuida das suas informações.">
+      {agreedBefore > 0 && agreedBefore < CONSENT_VERSION && (
+        <p role="status" className="mb-3 rounded-xl bg-accent/15 p-3 text-sm text-zinc-100">
+          <span className="font-semibold">O que mudou:</span> agora há um chat de ajuda com IA (item Assistente com IA).
+          Leia e aceite de novo para continuar.
+        </p>
+      )}
       <ul className="space-y-3">
         {POINTS.map((p) => (
           <li key={p.title} className="rounded-xl bg-zinc-900 p-3">
