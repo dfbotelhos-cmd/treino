@@ -3,7 +3,8 @@ import type { Experience } from '../../types/plan'
 
 /*
  * Weekly split and volume for a plan built from the first questions.
- * Each muscle about 2× a week, 10–20 sets a week (the more experience, the more sets).
+ * Each muscle about 2× a week, 10–20 sets a week (the more experience, the more sets); when the time
+ * chosen has room, the sessions get more sets to fill it (see FILL_MARGIN_MIN).
  */
 
 export type SessionKind = 'full' | 'upper' | 'lower' | 'push' | 'pull' | 'legs'
@@ -66,6 +67,9 @@ const SPLITS: Record<number, { label: string; why: string; kinds: SessionKind[] 
     kinds: ['push', 'pull', 'legs', 'push', 'pull', 'legs'],
   },
 }
+
+/** A session should use the time chosen: from 15 min less up to the limit (up to 90 → 75–90 min). */
+export const FILL_MARGIN_MIN = 15
 
 export const MIN_DAYS = 2
 export const MAX_DAYS = 6

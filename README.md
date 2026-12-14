@@ -112,7 +112,10 @@ Depois de criar a conta e aceitar a privacidade, um bot faz cerca de 20 pergunta
   - a divisão sai dos dias: 2–3 dias corpo todo, 4 superior/inferior, 5 Push/Pull/Pernas + Superior/Inferior, 6 Push/Pull/Pernas 2×;
   - 10 a 18 séries por músculo grande por semana, conforme a experiência;
   - compostos primeiro, só com o equipamento disponível;
-  - corta séries e exercícios até caber no tempo do treino, e avisa o que ficou abaixo;
+  - o tempo escolhido é a meta: cada treino fica entre 15 min a menos e o limite (até 90 min → 75 a 90 min);
+  - com tempo sobrando, primeiro sobe o descanso dos isoladores dos músculos maiores para 2 min (como no doc), depois sobem as séries de 10 em 10%, no máximo o dobro do volume da experiência;
+  - com tempo faltando, corta séries e exercícios até caber, e avisa o que ficou abaixo;
+  - avisa quando um treino não chega ao mínimo (volume já no dobro ou faltam exercícios com o equipamento escolhido);
   - tira os exercícios que forçam a articulação com dor e manda procurar médico ou fisioterapeuta;
   - usa só os exercícios da biblioteca do doc;
   - a carga informada vira a sugestão do primeiro treino.
@@ -206,6 +209,14 @@ worker/         servidor do chat de ajuda (Cloudflare Worker): login, limite di�
 Migrações: o schema do Dexie é versionado em `src/db/db.ts`. Nunca editar uma versão existente; criar `version(n + 1)` com `upgrade()` para migrar sem apagar o histórico.
 
 ## CHANGELOG
+
+### Correção — treino do tamanho do tempo escolhido
+- Antes o tempo por treino era só um teto: com 6 dias e até 90 min, o Pull saía com 53 min.
+- Agora cada treino fica entre 15 min a menos e o limite (até 90 → 75 a 90 min; até 60 → 45 a 60).
+- Para encher: descanso de 2 min nos isoladores dos músculos maiores, como no doc, e depois mais séries e exercícios, até o dobro do volume da experiência.
+- Treinos que não chegam ao mínimo aparecem nos avisos do plano, com o motivo.
+- Para ver nas suas fichas: Ajustes → Refazer perguntas (troca todas as fichas pelas novas).
+- Testes: 311 → 315.
 
 ### Fase 9 — Tour e chat de ajuda
 - **Tour pelas abas:** o assistente apresenta Hoje, Fichas, Progresso, Dieta, Ajustes e Ajuda logo depois das perguntas iniciais.

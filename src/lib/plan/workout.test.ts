@@ -45,12 +45,54 @@ describe('generateWorkout', () => {
     }
   })
 
-  it('gives the big muscles 10–20 sets a week when there is time', () => {
+  it('gives the big muscles at least 10 sets a week', () => {
     const plan = generateWorkout(sampleAnswers({ minutesPerWorkout: 90 }), seedExercises)
-    for (const m of ['chest', 'back', 'quads'] as const) {
-      expect(plan.weeklySets[m]).toBeGreaterThanOrEqual(10)
-      expect(plan.weeklySets[m]).toBeLessThanOrEqual(20)
+    for (const m of ['chest', 'back', 'quads'] as const) expect(plan.weeklySets[m]).toBeGreaterThanOrEqual(10)
+  })
+
+  it('uses the time chosen: up to 90 min gives sessions of 75 to 90 min, not 50', () => {
+    // The reported case: 6 days, up to 90 min, Pull came out with 53 min.
+    for (const days of [[1, 2, 3, 4, 5, 6], [1, 2, 3, 4, 5], [1, 2, 4, 5], [1, 3, 5]]) {
+      const plan = generateWorkout(sampleAnswers({ days, minutesPerWorkout: 90 }), seedExercises)
+      for (const t of plan.templates) {
+        expect(estimateTemplateSeconds(t.items), `${days.length} days, ${t.name}`).toBeGreaterThanOrEqual(75 * 60)
+        expect(estimateTemplateSeconds(t.items), `${days.length} days, ${t.name}`).toBeLessThanOrEqual(90 * 60)
+      }
+      expect(plan.warnings.join(' ')).not.toMatch(/menos de 75 min/)
     }
+  })
+
+  it('fills the other times the same way: up to 60 gives 45 to 60', () => {
+    const plan = generateWorkout(sampleAnswers({ days: [1, 2, 3, 4, 5, 6], minutesPerWorkout: 60 }), seedExercises)
+    for (const t of plan.templates) {
+      expect(estimateTemplateSeconds(t.items)).toBeGreaterThanOrEqual(45 * 60)
+      expect(estimateTemplateSeconds(t.items)).toBeLessThanOrEqual(60 * 60)
+    }
+  })
+
+  it('fills with 2 min of rest on the bigger isolations first, as in the doc, then more sets', () => {
+    const items = (minutesPerWorkout: number) =>
+      generateWorkout(sampleAnswers({ days: [1, 2, 3, 4, 5, 6], minutesPerWorkout }), seedExercises).templates.flatMap((t) => t.items)
+    const rest = (list: ReturnType<typeof items>, id: string) => list.find((i) => i.exerciseId === id)?.restSec
+    const short = items(45)
+    const long = items(90)
+    expect(rest(short, 'rosca-scott')).toBeLessThanOrEqual(90)
+    expect(rest(long, 'rosca-scott')).toBe(120)
+    expect(rest(long, 'elevacao-lateral')).toBe(90)
+    expect(long.reduce((n, i) => n + i.sets, 0)).toBeGreaterThan(short.reduce((n, i) => n + i.sets, 0))
+  })
+
+  it('says which sessions stayed short and why', () => {
+    const fewExercises = generateWorkout(
+      sampleAnswers({ equipment: ['dumbbell'], days: [1, 2, 3, 4, 5, 6], minutesPerWorkout: 90 }),
+      seedExercises,
+    )
+    expect(fewExercises.warnings.join(' ')).toMatch(/Ficaram com menos de 75 min: .*Pernas A \(\d+ min\).* Faltam exercícios na biblioteca/)
+    const firstTimer = generateWorkout(
+      sampleAnswers({ experience: 'none', days: [1, 2, 3, 4, 5, 6], minutesPerWorkout: 90 }),
+      seedExercises,
+    )
+    expect(firstTimer.warnings.join(' ')).toMatch(/Mais séries passariam do dobro do volume indicado para a sua experiência/)
   })
 
   it('puts compounds before isolations', () => {

@@ -2,7 +2,16 @@ import type { Equipment, Exercise, MuscleGroup, TemplateItem, WeekDayPlan, Worko
 import type { Experience, Injury } from '../../types/plan'
 import { MUSCLE_LABELS } from '../labels'
 import { estimateTemplateSeconds } from '../time'
-import { chooseSplit, MAJOR_MUSCLES, SESSION_MUSCLES, splitSets, weeklySetTarget, type PlannedSession } from './split'
+import {
+  chooseSplit,
+  FILL_MARGIN_MIN,
+  SESSION_MUSCLES,
+  splitSets,
+  weeklySetTarget,
+  type PlannedSession,
+  type SessionKind,
+} from './split'
+import { warnings, type Short } from './workoutWarnings'
 
 /*
  * Builds the workout from the first questions, using only the exercise library (from the training doc).
@@ -43,6 +52,9 @@ const TWO_COMPOUNDS: MuscleGroup[] = ['chest', 'back', 'quads']
 const LOWER: MuscleGroup[] = ['quads', 'hamstrings', 'glutes']
 const HIGH_REPS: MuscleGroup[] = ['sideDelts', 'rearDelts', 'calves', 'forearms', 'adductors']
 
+/** To fill the time, volume grows 10% at a time, up to twice the sets for the experience. */
+const SCALE_STEPS = [1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2]
+
 interface Slot {
   muscle: MuscleGroup
   priority: number
@@ -55,35 +67,29 @@ export function generateWorkout(input: WorkoutInput, library: readonly Exercise[
   const days = [...new Set(input.days)].sort((a, b) => a - b)
   const split = chooseSplit(days.length)
   const blocked = new Set([...input.avoidExerciseIds, ...input.injuries.flatMap((i) => INJURY_BLOCKS[i])])
-  const allowed = library.filter((e) => !e.archived && input.equipment.includes(e.equipment) && !blocked.has(e.id))
-  const favorites = new Set(input.favoriteExerciseIds)
-  const frequency = muscleFrequency(split.sessions)
-  const used = new Map<string, number>()
+  const ctx: SessionContext = {
+    input,
+    allowed: library.filter((e) => !e.archived && input.equipment.includes(e.equipment) && !blocked.has(e.id)),
+    favorites: new Set(input.favoriteExerciseIds),
+    frequency: muscleFrequency(split.sessions),
+  }
+  let used = new Map<string, number>()
   const missing = new Set<MuscleGroup>()
+  const short: Short[] = []
   let cut = false
 
   const templates = split.sessions.map((session, order) => {
-    const slots: Slot[] = []
-    SESSION_MUSCLES[session.kind].forEach((muscle, priority) => {
-      const target = weeklySetTarget(muscle, input.experience) / (frequency.get(muscle) ?? 1)
-      const setsPerExercise = splitSets(target)
-      const picks = pickExercises(muscle, setsPerExercise.length, allowed, favorites, used)
-      if (!picks.length) missing.add(muscle)
-      picks.forEach((exercise, rank) => {
-        used.set(exercise.id, (used.get(exercise.id) ?? 0) + 1)
-        slots.push({ muscle, priority, exercise, sets: setsPerExercise[rank] ?? 3, rank })
-      })
-    })
-    // Compounds first (more energy for the heavy lifts), then isolations; each group by muscle priority.
-    slots.sort((a, b) => Number(b.exercise.isCompound) - Number(a.exercise.isCompound) || a.priority - b.priority || a.rank - b.rank)
-    const fitted = fitTime(slots.map((s) => ({ slot: s, item: toItem(s, input) })), input.minutesPerWorkout * 60)
-    if (fitted.cut) cut = true
+    const built = fillTime(session.kind, ctx, used)
+    used = built.used
+    built.missing.forEach((m) => missing.add(m))
+    if (built.cut) cut = true
+    if (built.short) short.push({ name: session.name, minutes: Math.round(built.seconds / 60), reason: built.short })
     const template: WorkoutTemplate = {
       id: session.id,
       name: session.name,
       order,
       timeLimitMin: input.minutesPerWorkout,
-      items: fitted.list.map(({ item }, i) => ({ ...item, id: `${session.id}-${i + 1}` })),
+      items: built.list.map(({ item }, i) => ({ ...item, id: `${session.id}-${i + 1}` })),
     }
     return template
   })
@@ -91,7 +97,83 @@ export function generateWorkout(input: WorkoutInput, library: readonly Exercise[
   const byDay = new Map(days.map((day, i) => [day, templates[i]?.id ?? null]))
   const weekPlan = Array.from({ length: 7 }, (_, day) => ({ day, templateId: byDay.get(day) ?? null }))
   const weeklySets = countWeeklySets(templates, library)
-  return { splitLabel: split.label, splitWhy: split.why, templates, weekPlan, weeklySets, warnings: warnings(input, missing, cut, weeklySets) }
+  const notes = warnings({ input, missing, cut, short, weekly: weeklySets })
+  return { splitLabel: split.label, splitWhy: split.why, templates, weekPlan, weeklySets, warnings: notes }
+}
+
+interface SessionContext {
+  input: WorkoutInput
+  allowed: readonly Exercise[]
+  favorites: ReadonlySet<string>
+  frequency: ReadonlyMap<MuscleGroup, number>
+}
+
+interface BuiltSession {
+  list: Fitted[]
+  seconds: number
+  cut: boolean
+  used: Map<string, number>
+  missing: MuscleGroup[]
+  /** Some muscle got fewer exercises than its sets asked for: the library has no more to offer. */
+  lacking: boolean
+  short?: Short['reason']
+}
+
+/**
+ * The time chosen is a target, not only a limit: a session shorter than the limit minus 15 min first gets
+ * 2 min of rest on the isolations of the bigger muscles (as in the training doc), then 10% more sets at a
+ * time, until it reaches the window. Sessions that are too long are trimmed as before.
+ */
+export function fillTime(kind: SessionKind, ctx: SessionContext, used: ReadonlyMap<string, number>): BuiltSession {
+  const limitSec = ctx.input.minutesPerWorkout * 60
+  const lowSec = limitSec - FILL_MARGIN_MIN * 60
+  const base = buildSession(kind, 1, false, ctx, used)
+  if (base.seconds >= lowSec || base.cut) return base
+  // Trims while filling come from overshooting a step, not from too little time: no "cut" note.
+  let best = base
+  let last = base
+  let stalled = false
+  for (const scale of SCALE_STEPS) {
+    const next: BuiltSession = { ...buildSession(kind, scale, true, ctx, used), cut: false }
+    if (next.seconds >= lowSec) return next
+    stalled = next.seconds <= last.seconds
+    last = next
+    if (next.seconds > best.seconds) best = next
+  }
+  // Out of exercises only when the last step added nothing and some muscle had fewer than it asked for.
+  return { ...best, short: last.lacking && stalled ? 'library' : 'volume' }
+}
+
+function buildSession(
+  kind: SessionKind,
+  scale: number,
+  longRest: boolean,
+  ctx: SessionContext,
+  used: ReadonlyMap<string, number>,
+): BuiltSession {
+  const nextUsed = new Map(used)
+  const missing: MuscleGroup[] = []
+  const slots: Slot[] = []
+  let lacking = false
+  SESSION_MUSCLES[kind].forEach((muscle, priority) => {
+    const target = (weeklySetTarget(muscle, ctx.input.experience) * scale) / (ctx.frequency.get(muscle) ?? 1)
+    const setsPerExercise = splitSets(target)
+    const picks = pickExercises(muscle, setsPerExercise.length, ctx.allowed, ctx.favorites, nextUsed)
+    if (!picks.length) missing.push(muscle)
+    if (picks.length < setsPerExercise.length) lacking = true
+    picks.forEach((exercise, rank) => {
+      nextUsed.set(exercise.id, (nextUsed.get(exercise.id) ?? 0) + 1)
+      slots.push({ muscle, priority, exercise, sets: setsPerExercise[rank] ?? 3, rank })
+    })
+  })
+  // Compounds first (more energy for the heavy lifts), then isolations; each group by muscle priority.
+  slots.sort((a, b) => Number(b.exercise.isCompound) - Number(a.exercise.isCompound) || a.priority - b.priority || a.rank - b.rank)
+  const fitted = fitTime(
+    slots.map((s) => ({ slot: s, item: toItem(s, ctx.input, longRest) })),
+    ctx.input.minutesPerWorkout * 60,
+  )
+  const seconds = estimateTemplateSeconds(fitted.list.map((f) => f.item))
+  return { list: fitted.list, seconds, cut: fitted.cut, used: nextUsed, missing, lacking }
 }
 
 function muscleFrequency(sessions: readonly PlannedSession[]): Map<MuscleGroup, number> {
@@ -137,7 +219,8 @@ export function pickExercises(
   return picks
 }
 
-function toItem(slot: Slot, input: WorkoutInput): Omit<TemplateItem, 'id'> {
+/** longRest: there is spare time, so the isolations of the bigger muscles rest 2 min, as in the training doc. */
+function toItem(slot: Slot, input: WorkoutInput, longRest: boolean): Omit<TemplateItem, 'id'> {
   const { exercise, muscle } = slot
   const heavyLower = exercise.isCompound && LOWER.includes(muscle) && exercise.equipment === 'barbell'
   const [repMin, repMax] = exercise.isCompound ? (heavyLower ? [6, 10] : [8, 12]) : HIGH_REPS.includes(muscle) ? [12, 15] : [10, 15]
@@ -148,7 +231,7 @@ function toItem(slot: Slot, input: WorkoutInput): Omit<TemplateItem, 'id'> {
     sets: slot.sets,
     repMin,
     repMax,
-    restSec: exercise.isCompound ? (heavyLower ? 180 : 120) : 90,
+    restSec: exercise.isCompound ? (heavyLower ? 180 : 120) : longRest && !HIGH_REPS.includes(muscle) ? 120 : 90,
     rirMin: novice ? 2 : 1,
     rirMax: novice ? 3 : 2,
     lastSetToFailure: !exercise.isCompound && !novice,
@@ -211,29 +294,4 @@ export function countWeeklySets(templates: readonly WorkoutTemplate[], library: 
     }
   }
   return sets
-}
-
-function warnings(input: WorkoutInput, missing: Set<MuscleGroup>, cut: boolean, weekly: Partial<Record<MuscleGroup, number>>) {
-  const out: string[] = []
-  if (input.injuries.length) {
-    out.push(
-      'Com dor ou lesão, fale com um médico ou fisioterapeuta antes de começar. Tirei os exercícios que mais forçam essa região; se outro doer, pare e troque.',
-    )
-  }
-  if (missing.size) {
-    const names = [...missing].map((m) => MUSCLE_LABELS[m].toLowerCase()).join(', ')
-    out.push(`Sem exercício para ${names} com o equipamento e as restrições escolhidos. Dá para adicionar na biblioteca.`)
-  }
-  // A muscle "lost" sets when it ended more than 2 below its weekly target (rounding alone loses 1 or 2).
-  const low = MAJOR_MUSCLES.filter((m) => !missing.has(m) && (weekly[m] ?? 0) < weeklySetTarget(m, input.experience) - 2)
-  if (cut && low.length) {
-    const names = low.map((m) => `${MUSCLE_LABELS[m].toLowerCase()} (${weekly[m] ?? 0} de ${weeklySetTarget(m, input.experience)})`).join(', ')
-    out.push(`Para caber em ${input.minutesPerWorkout} min, ficaram menos séries por semana em ${names}. Se puder, aumente o tempo.`)
-  } else if (cut) {
-    out.push(`Para caber em ${input.minutesPerWorkout} min, alguns exercícios ficaram com menos séries ou saíram.`)
-  }
-  if (input.experience === 'none') {
-    out.push('Nas 2 primeiras semanas, use cargas leves e foque em aprender o movimento. Na dúvida, peça ajuda a um professor da academia.')
-  }
-  return out
 }
