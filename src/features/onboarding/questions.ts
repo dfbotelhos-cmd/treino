@@ -4,6 +4,7 @@ import { MUSCLE_LABELS, WEEKDAY_SHORT } from '../../lib/labels'
 import { minHealthyKg } from '../../lib/plan/energy'
 import { ALLERGEN_LABELS, FOODS, foodAllowed } from '../../lib/plan/foods'
 import { INJURY_BLOCKS } from '../../lib/plan/workout'
+import { SESSION_MINUTES, sessionTimeLabel } from '../../lib/plan/sessionTime'
 
 /* The scripted questions of the first-run bot: text, kind of answer, options and checks. Works offline. */
 
@@ -42,7 +43,7 @@ export const EXPERIENCE: Option<Experience>[] = [
   { value: 'intermediate', label: '6 meses a 2 anos' },
   { value: 'advanced', label: 'Mais de 2 anos' },
 ]
-const MINUTES: Option<number>[] = [45, 60, 75, 90].map((m) => ({ value: m, label: `Até ${m} min` }))
+const MINUTES: Option<number>[] = SESSION_MINUTES.map((m) => ({ value: m, label: sessionTimeLabel(m) }))
 const TIMES: Option<TrainingTime>[] = [
   { value: 'morning', label: 'Manhã' },
   { value: 'afternoon', label: 'Tarde' },

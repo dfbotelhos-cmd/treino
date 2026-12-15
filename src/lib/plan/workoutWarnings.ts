@@ -1,14 +1,13 @@
 import type { MuscleGroup } from '../../types/domain'
 import { MUSCLE_LABELS } from '../labels'
-import { FILL_MARGIN_MIN, MAJOR_MUSCLES, weeklySetTarget } from './split'
+import { sessionWindow } from './sessionTime'
+import { MAJOR_MUSCLES, weeklySetTarget } from './split'
 import type { WorkoutInput } from './workout'
 
-/** A session that stayed shorter than the time chosen, and why. */
+/** A session that stayed shorter than the range chosen: no more exercises to add. */
 export interface Short {
   name: string
   minutes: number
-  /** volume: more sets would pass twice the experience's volume; library: no more exercises to add. */
-  reason: 'volume' | 'library'
 }
 
 export interface WarningInput {
@@ -39,20 +38,10 @@ export function warnings({ input, missing, cut, short, weekly }: WarningInput) {
   } else if (cut) {
     out.push(`Para caber em ${input.minutesPerWorkout} min, alguns exercícios ficaram com menos séries ou saíram.`)
   }
-  const shortText = (reason: Short['reason']) =>
-    short
-      .filter((s) => s.reason === reason)
-      .map((s) => `${s.name} (${s.minutes} min)`)
-      .join(', ')
-  const fullMin = input.minutesPerWorkout - FILL_MARGIN_MIN
-  if (shortText('volume')) {
+  if (short.length) {
+    const names = short.map((s) => `${s.name} (${s.minutes} min)`).join(', ')
     out.push(
-      `Ficaram com menos de ${fullMin} min: ${shortText('volume')}. Mais séries passariam do dobro do volume indicado para a sua experiência.`,
-    )
-  }
-  if (shortText('library')) {
-    out.push(
-      `Ficaram com menos de ${fullMin} min: ${shortText('library')}. Faltam exercícios na biblioteca, com o equipamento e as restrições escolhidos, para encher o tempo.`,
+      `Ficaram com menos de ${sessionWindow(input.minutesPerWorkout).min} min: ${names}. Faltam exercícios na biblioteca, com o equipamento e as restrições escolhidos, para encher o tempo.`,
     )
   }
   if (input.experience === 'none') {

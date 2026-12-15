@@ -6,6 +6,7 @@ import { ALLERGEN_LABELS, FOOD_BY_ID } from '../../lib/plan/foods'
 import type { BodyWeight, Settings, WeekDayPlan, WorkoutTemplate } from '../../types/domain'
 import type { OnboardingAnswers } from '../../types/plan'
 import { DIET_STYLES, EQUIPMENT_OPTIONS, EXPERIENCE, GOALS, INJURY_LABELS, SEX, WEEK_ORDER } from '../onboarding/questions'
+import { sessionTimeLabel } from '../../lib/plan/sessionTime'
 
 export interface ContextInput {
   answers?: OnboardingAnswers
@@ -33,7 +34,7 @@ export function buildAssistantContext(input: ContextInput): string {
     lines.push(`Idade: ${a.age} anos. Sexo: ${labelOf(SEX, a.sex).toLowerCase()}. Altura: ${a.heightCm} cm.`)
     lines.push(`Objetivo: ${labelOf(GOALS, a.goal).toLowerCase()}. Experiência com musculação: ${labelOf(EXPERIENCE, a.experience).toLowerCase()}.`)
     lines.push(
-      `Treina ${a.days.length}× por semana, até ${a.minutesPerWorkout} min por treino. Equipamento: ${list(a.equipment.map((e) => EQUIPMENT_OPTIONS[e]))}.`,
+      `Treina ${a.days.length}× por semana, treinos de ${sessionTimeLabel(a.minutesPerWorkout).toLowerCase()}. Equipamento: ${list(a.equipment.map((e) => EQUIPMENT_OPTIONS[e]))}.`,
     )
     lines.push(`Dores ou lesões informadas: ${list(a.injuries.map((i) => INJURY_LABELS[i].toLowerCase()))}.`)
     lines.push(`Alimentação: ${labelOf(DIET_STYLES, a.dietStyle).toLowerCase()}, ${a.mealsPerDay} refeições por dia.`)

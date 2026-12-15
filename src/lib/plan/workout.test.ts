@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { inSeedOrder, seedExercises } from '../../db/seed/exercises'
 import { sampleAnswers } from '../../test/answers'
 import { estimateTemplateSeconds } from '../time'
+import { SESSION_MINUTES, sessionWindow } from './sessionTime'
 import { chooseSplit, splitSets } from './split'
 import { generateWorkout, INJURY_BLOCKS } from './workout'
 
@@ -50,24 +51,23 @@ describe('generateWorkout', () => {
     for (const m of ['chest', 'back', 'quads'] as const) expect(plan.weeklySets[m]).toBeGreaterThanOrEqual(10)
   })
 
-  it('uses the time chosen: up to 90 min gives sessions of 75 to 90 min, not 50', () => {
+  it('keeps every session inside the range chosen, for every level and number of days', () => {
     // The reported case: 6 days, up to 90 min, Pull came out with 53 min.
-    for (const days of [[1, 2, 3, 4, 5, 6], [1, 2, 3, 4, 5], [1, 2, 4, 5], [1, 3, 5]]) {
-      const plan = generateWorkout(sampleAnswers({ days, minutesPerWorkout: 90 }), seedExercises)
-      for (const t of plan.templates) {
-        expect(estimateTemplateSeconds(t.items), `${days.length} days, ${t.name}`).toBeGreaterThanOrEqual(75 * 60)
-        expect(estimateTemplateSeconds(t.items), `${days.length} days, ${t.name}`).toBeLessThanOrEqual(90 * 60)
+    const failures: string[] = []
+    for (const max of SESSION_MINUTES) {
+      const { min } = sessionWindow(max)
+      for (const experience of ['none', 'beginner', 'intermediate', 'advanced'] as const) {
+        for (const days of [[1, 4], [1, 3, 5], [1, 2, 4, 5], [1, 2, 3, 4, 5], [1, 2, 3, 4, 5, 6]]) {
+          const plan = generateWorkout(sampleAnswers({ experience, days, minutesPerWorkout: max }), seedExercises)
+          for (const t of plan.templates) {
+            const minutes = estimateTemplateSeconds(t.items) / 60
+            if (minutes < min || minutes > max) failures.push(`${min}–${max}, ${experience}, ${days.length} dias, ${t.name}: ${minutes.toFixed(1)}`)
+          }
+          expect(plan.warnings.join(' ')).not.toMatch(/Ficaram com menos de/)
+        }
       }
-      expect(plan.warnings.join(' ')).not.toMatch(/menos de 75 min/)
     }
-  })
-
-  it('fills the other times the same way: up to 60 gives 45 to 60', () => {
-    const plan = generateWorkout(sampleAnswers({ days: [1, 2, 3, 4, 5, 6], minutesPerWorkout: 60 }), seedExercises)
-    for (const t of plan.templates) {
-      expect(estimateTemplateSeconds(t.items)).toBeGreaterThanOrEqual(45 * 60)
-      expect(estimateTemplateSeconds(t.items)).toBeLessThanOrEqual(60 * 60)
-    }
+    expect(failures).toEqual([])
   })
 
   it('fills with 2 min of rest on the bigger isolations first, as in the doc, then more sets', () => {
@@ -82,17 +82,12 @@ describe('generateWorkout', () => {
     expect(long.reduce((n, i) => n + i.sets, 0)).toBeGreaterThan(short.reduce((n, i) => n + i.sets, 0))
   })
 
-  it('says which sessions stayed short and why', () => {
+  it('says which sessions stayed short when the library runs out', () => {
     const fewExercises = generateWorkout(
       sampleAnswers({ equipment: ['dumbbell'], days: [1, 2, 3, 4, 5, 6], minutesPerWorkout: 90 }),
       seedExercises,
     )
-    expect(fewExercises.warnings.join(' ')).toMatch(/Ficaram com menos de 75 min: .*Pernas A \(\d+ min\).* Faltam exercícios na biblioteca/)
-    const firstTimer = generateWorkout(
-      sampleAnswers({ experience: 'none', days: [1, 2, 3, 4, 5, 6], minutesPerWorkout: 90 }),
-      seedExercises,
-    )
-    expect(firstTimer.warnings.join(' ')).toMatch(/Mais séries passariam do dobro do volume indicado para a sua experiência/)
+    expect(fewExercises.warnings.join(' ')).toMatch(/Ficaram com menos de 76 min: .*Pernas A \(\d+ min\).* Faltam exercícios na biblioteca/)
   })
 
   it('puts compounds before isolations', () => {

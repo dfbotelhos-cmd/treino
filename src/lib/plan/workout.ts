@@ -2,9 +2,9 @@ import type { Equipment, Exercise, MuscleGroup, TemplateItem, WeekDayPlan, Worko
 import type { Experience, Injury } from '../../types/plan'
 import { MUSCLE_LABELS } from '../labels'
 import { estimateTemplateSeconds } from '../time'
+import { sessionWindow } from './sessionTime'
 import {
   chooseSplit,
-  FILL_MARGIN_MIN,
   SESSION_MUSCLES,
   splitSets,
   weeklySetTarget,
@@ -52,8 +52,12 @@ const TWO_COMPOUNDS: MuscleGroup[] = ['chest', 'back', 'quads']
 const LOWER: MuscleGroup[] = ['quads', 'hamstrings', 'glutes']
 const HIGH_REPS: MuscleGroup[] = ['sideDelts', 'rearDelts', 'calves', 'forearms', 'adductors']
 
-/** To fill the time, volume grows 10% at a time, up to twice the sets for the experience. */
-const SCALE_STEPS = [1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2]
+/** To fill the time, volume grows 10% at a time. */
+const SCALE_STEP = 0.1
+/** Only a safety stop for the loop: the library runs out long before 4× the sets. */
+const MAX_SCALE = 4
+/** Steps in a row that add no time: the library has no more exercises for these muscles. */
+const STALL_STEPS = 5
 
 interface Slot {
   muscle: MuscleGroup
@@ -83,7 +87,7 @@ export function generateWorkout(input: WorkoutInput, library: readonly Exercise[
     used = built.used
     built.missing.forEach((m) => missing.add(m))
     if (built.cut) cut = true
-    if (built.short) short.push({ name: session.name, minutes: Math.round(built.seconds / 60), reason: built.short })
+    if (built.short) short.push({ name: session.name, minutes: Math.round(built.seconds / 60) })
     const template: WorkoutTemplate = {
       id: session.id,
       name: session.name,
@@ -114,34 +118,29 @@ interface BuiltSession {
   cut: boolean
   used: Map<string, number>
   missing: MuscleGroup[]
-  /** Some muscle got fewer exercises than its sets asked for: the library has no more to offer. */
-  lacking: boolean
-  short?: Short['reason']
+  /** Still below the range: the library has no more exercises to add. */
+  short?: boolean
 }
 
 /**
- * The time chosen is a target, not only a limit: a session shorter than the limit minus 15 min first gets
- * 2 min of rest on the isolations of the bigger muscles (as in the training doc), then 10% more sets at a
- * time, until it reaches the window. Sessions that are too long are trimmed as before.
+ * The range chosen is a target for every level: a session shorter than its first minute (76 in 76–90)
+ * first gets 2 min of rest on the isolations of the bigger muscles (as in the training doc), then 10% more
+ * sets at a time, keeping the share of each muscle, until it is in the range. Too long: trimmed as before.
  */
 export function fillTime(kind: SessionKind, ctx: SessionContext, used: ReadonlyMap<string, number>): BuiltSession {
-  const limitSec = ctx.input.minutesPerWorkout * 60
-  const lowSec = limitSec - FILL_MARGIN_MIN * 60
+  const lowSec = sessionWindow(ctx.input.minutesPerWorkout).min * 60
   const base = buildSession(kind, 1, false, ctx, used)
   if (base.seconds >= lowSec || base.cut) return base
   // Trims while filling come from overshooting a step, not from too little time: no "cut" note.
   let best = base
-  let last = base
-  let stalled = false
-  for (const scale of SCALE_STEPS) {
-    const next: BuiltSession = { ...buildSession(kind, scale, true, ctx, used), cut: false }
+  let flat = 0
+  for (let step = 0; 1 + step * SCALE_STEP <= MAX_SCALE && flat < STALL_STEPS; step++) {
+    const next: BuiltSession = { ...buildSession(kind, 1 + step * SCALE_STEP, true, ctx, used), cut: false }
     if (next.seconds >= lowSec) return next
-    stalled = next.seconds <= last.seconds
-    last = next
+    flat = next.seconds > best.seconds ? 0 : flat + 1
     if (next.seconds > best.seconds) best = next
   }
-  // Out of exercises only when the last step added nothing and some muscle had fewer than it asked for.
-  return { ...best, short: last.lacking && stalled ? 'library' : 'volume' }
+  return { ...best, short: true }
 }
 
 function buildSession(
@@ -154,13 +153,11 @@ function buildSession(
   const nextUsed = new Map(used)
   const missing: MuscleGroup[] = []
   const slots: Slot[] = []
-  let lacking = false
   SESSION_MUSCLES[kind].forEach((muscle, priority) => {
     const target = (weeklySetTarget(muscle, ctx.input.experience) * scale) / (ctx.frequency.get(muscle) ?? 1)
     const setsPerExercise = splitSets(target)
     const picks = pickExercises(muscle, setsPerExercise.length, ctx.allowed, ctx.favorites, nextUsed)
     if (!picks.length) missing.push(muscle)
-    if (picks.length < setsPerExercise.length) lacking = true
     picks.forEach((exercise, rank) => {
       nextUsed.set(exercise.id, (nextUsed.get(exercise.id) ?? 0) + 1)
       slots.push({ muscle, priority, exercise, sets: setsPerExercise[rank] ?? 3, rank })
@@ -173,7 +170,7 @@ function buildSession(
     ctx.input.minutesPerWorkout * 60,
   )
   const seconds = estimateTemplateSeconds(fitted.list.map((f) => f.item))
-  return { list: fitted.list, seconds, cut: fitted.cut, used: nextUsed, missing, lacking }
+  return { list: fitted.list, seconds, cut: fitted.cut, used: nextUsed, missing }
 }
 
 function muscleFrequency(sessions: readonly PlannedSession[]): Map<MuscleGroup, number> {

@@ -46,7 +46,7 @@ describe('first questions bot', () => {
     await click(user, '6 meses a 2 anos')()
     for (const day of ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']) await click(user, day)()
     await click(user, 'Continuar (6 dias)')()
-    await click(user, 'Até 75 min')()
+    await click(user, '61–75 min')()
     await click(user, 'Manhã')()
     await click(user, 'Academia completa')()
     await click(user, 'Continuar')()
