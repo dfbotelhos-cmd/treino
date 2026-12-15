@@ -1,6 +1,9 @@
 import { db, type AppDB } from '../db'
 import { toIsoDate } from '../../lib/dates'
 import type { GeneratedPlan } from '../../lib/plan/buildPlan'
+import { generateWorkout } from '../../lib/plan/workout'
+import { WORKOUT_VERSION } from '../../lib/plan/workoutVersion'
+import { inSeedOrder } from '../seed/exercises'
 import type { OnboardingAnswers } from '../../types/plan'
 import type { Profile } from '../../types/domain'
 
@@ -44,6 +47,28 @@ export async function applyPlan(answers: OnboardingAnswers, plan: GeneratedPlan,
       })
     }
     await db.bodyWeights.put({ date: today, kg: answers.weightKg })
-    await markOnboarding({ answers, onboarding: { status: 'done', at: now.getTime() } })
+    await markOnboarding({ answers, onboarding: { status: 'done', at: now.getTime() }, workoutVersion: WORKOUT_VERSION })
   })
+}
+
+/**
+ * New fichas from the saved answers with the current builder: replaces the templates and the week only.
+ * Diet, weight goal and history stay. Returns false when there are no saved answers.
+ */
+export async function rebuildWorkout(): Promise<boolean> {
+  return db.transaction('rw', [db.templates, db.weekPlan, db.profile, db.exercises], async () => {
+    const profile = await db.profile.get('me')
+    if (!profile?.answers) return false
+    const workout = generateWorkout(profile.answers, inSeedOrder(await db.exercises.toArray()))
+    await db.templates.clear()
+    await db.templates.bulkPut(workout.templates)
+    await db.weekPlan.bulkPut(workout.weekPlan)
+    await db.profile.put({ ...profile, workoutVersion: WORKOUT_VERSION })
+    return true
+  })
+}
+
+/** "Agora não": the fichas stay; Ajustes → Refazer perguntas still builds new ones. */
+export async function declineWorkoutRebuild(): Promise<void> {
+  await db.transaction('rw', db.profile, async () => markOnboarding({ workoutVersion: WORKOUT_VERSION }))
 }

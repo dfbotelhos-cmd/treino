@@ -156,6 +156,8 @@ export interface Profile {
   answers?: OnboardingAnswers
   /** Tour of the tabs after the first questions: seen to the end or skipped. Absent = not shown yet. */
   tour?: { status: 'done' | 'skipped'; at: number }
+  /** Builder version of the fichas from the first questions (or the one offered and declined). Absent = 1. */
+  workoutVersion?: number
 }
 
 /** A local change waiting to go to the cloud. Written in the same transaction as the change itself. */

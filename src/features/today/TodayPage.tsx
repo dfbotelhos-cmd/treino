@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { PageHeader } from '../../components/ui/PageHeader'
+import { RebuildWorkoutCard } from '../templates/RebuildWorkoutCard'
 import { useDeloadStatus, useExerciseMap, useFinishedToday, useTemplateForDay, useTemplates } from '../../db/hooks'
 import { WEEKDAY_LABELS } from '../../lib/labels'
 import { findActiveSession, useWorkoutStore } from '../../store/workoutStore'
@@ -58,6 +59,7 @@ export function TodayPage() {
       {/* Right after training, not before: the reminder never stands between you and the workout. */}
       {finishedToday.length > 0 && !inCloud && <BackupReminder />}
 
+      <RebuildWorkoutCard />
       {deload && <DeloadCard status={deload} />}
 
       {template ? (

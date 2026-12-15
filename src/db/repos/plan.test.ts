@@ -3,7 +3,9 @@ import { db } from '../db'
 import { seedExercises } from '../seed/exercises'
 import { buildPlan } from '../../lib/plan/buildPlan'
 import { sampleAnswers } from '../../test/answers'
-import { applyPlan, needsOnboarding, skipOnboarding } from './plan'
+import { estimateTemplateSeconds } from '../../lib/time'
+import { WORKOUT_VERSION } from '../../lib/plan/workoutVersion'
+import { applyPlan, declineWorkoutRebuild, needsOnboarding, rebuildWorkout, skipOnboarding } from './plan'
 
 beforeEach(async () => {
   await db.delete()
@@ -43,6 +45,37 @@ describe('plan repo', () => {
     expect(await db.bodyWeights.get('2026-12-11')).toEqual({ date: '2026-12-11', kg: 57 })
     expect(await db.sessions.get('s1')).toBeDefined()
     const profile = await db.profile.get('me')
-    expect(profile).toMatchObject({ consentVersion: 1, answers, onboarding: { status: 'done' } })
+    expect(profile).toMatchObject({ consentVersion: 1, answers, onboarding: { status: 'done' }, workoutVersion: WORKOUT_VERSION })
+  })
+
+  it('rebuilds old fichas from the saved answers: only templates and week change', async () => {
+    // Fichas from the old builder: a Push of 54 min for "até 90", saved before the fix.
+    const answers = sampleAnswers({ days: [1, 2, 3, 4, 5, 6], minutesPerWorkout: 90 })
+    await db.profile.put({ id: 'me', answers, onboarding: { status: 'done', at: 1 } })
+    await db.templates.put({ id: 'plan-push-a', name: 'Push A', order: 0, timeLimitMin: 90, items: [] })
+    await db.sessions.put({ id: 's1', status: 'finished', templateId: 'plan-push-a' } as never)
+    const settingsBefore = await db.settings.get('app')
+
+    expect(await rebuildWorkout()).toBe(true)
+
+    const templates = await db.templates.toArray()
+    expect(templates).toHaveLength(6)
+    for (const t of templates) {
+      expect(estimateTemplateSeconds(t.items) / 60).toBeGreaterThanOrEqual(76)
+      expect(estimateTemplateSeconds(t.items) / 60).toBeLessThanOrEqual(90)
+    }
+    expect((await db.weekPlan.get(1))?.templateId).toBe('plan-push-a')
+    expect(await db.settings.get('app')).toEqual(settingsBefore)
+    expect(await db.sessions.get('s1')).toBeDefined()
+    expect((await db.profile.get('me'))?.workoutVersion).toBe(WORKOUT_VERSION)
+  })
+
+  it('declining keeps the fichas and stops the offer; no answers, nothing to rebuild', async () => {
+    expect(await rebuildWorkout()).toBe(false)
+    await db.profile.put({ id: 'me', answers: sampleAnswers(), onboarding: { status: 'done', at: 1 } })
+    const before = await db.templates.toArray()
+    await declineWorkoutRebuild()
+    expect(await db.templates.toArray()).toEqual(before)
+    expect((await db.profile.get('me'))?.workoutVersion).toBe(WORKOUT_VERSION)
   })
 })

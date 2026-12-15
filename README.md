@@ -117,6 +117,7 @@ Depois de criar a conta e aceitar a privacidade, um bot faz cerca de 20 pergunta
   - com tempo sobrando, primeiro sobe o descanso dos isoladores dos músculos maiores para 2 min (como no doc), depois sobem as séries de 10 em 10%, mantendo a proporção entre os músculos;
   - com tempo faltando, corta séries e exercícios até caber, e avisa o que ficou abaixo;
   - avisa quando um treino não chega ao começo da faixa porque faltam exercícios com o equipamento escolhido;
+  - as fichas são gravadas uma vez, no fim das perguntas: atualizar o app não muda nada nelas. Quando o montador melhora (`WORKOUT_VERSION` em `src/lib/plan/workoutVersion.ts`), Fichas e Hoje mostram "Fichas novas com o tempo certo", que monta as fichas de novo com as respostas salvas (só fichas e semana; dieta, peso e histórico ficam). "Agora não" não pergunta de novo;
   - tira os exercícios que forçam a articulação com dor e manda procurar médico ou fisioterapeuta;
   - usa só os exercícios da biblioteca do doc;
   - a carga informada vira a sugestão do primeiro treino.
@@ -210,6 +211,12 @@ worker/         servidor do chat de ajuda (Cloudflare Worker): login, limite di�
 Migrações: o schema do Dexie é versionado em `src/db/db.ts`. Nunca editar uma versão existente; criar `version(n + 1)` com `upgrade()` para migrar sem apagar o histórico.
 
 ## CHANGELOG
+
+### Correção — fichas antigas recebem a correção do tempo
+- As correções de tempo só valiam para fichas montadas depois delas: quem já tinha fichas continuava com o Push de 54 min.
+- Fichas e Hoje agora oferecem "Montar fichas novas": usa as respostas salvas, pergunta antes de trocar e avisa que mudanças feitas à mão se perdem.
+- Só as fichas e a semana mudam; dieta, meta de peso e histórico ficam.
+- Testes: 316 → 322.
 
 ### Correção — faixas de tempo por treino
 - As opções de tempo viraram faixas: até 45 min, 46–60, 61–75 e 76–90.

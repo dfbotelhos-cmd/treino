@@ -3,6 +3,7 @@ import { PageHeader } from '../../components/ui/PageHeader'
 import { Button } from '../../components/ui/Button'
 import { useTemplates, useWeekPlan } from '../../db/hooks'
 import { createTemplate } from '../../db/repos/templates'
+import { RebuildWorkoutCard } from './RebuildWorkoutCard'
 import { TemplateCard } from './TemplateCard'
 import { WeekEditor } from './WeekEditor'
 
@@ -21,6 +22,7 @@ export function TemplatesPage() {
   return (
     <>
       <PageHeader title="Fichas" subtitle={`${templates.length} fichas`} />
+      <RebuildWorkoutCard />
 
       <WeekEditor week={week} templates={templates} />
 
