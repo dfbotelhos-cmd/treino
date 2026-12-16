@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { EQUIPMENT } from '../../types/domain'
 import { inSeedOrder, seedExercises } from '../../db/seed/exercises'
 import { sampleAnswers } from '../../test/answers'
 import { estimateTemplateSeconds } from '../time'
@@ -80,6 +81,19 @@ describe('generateWorkout', () => {
     expect(rest(long, 'rosca-scott')).toBe(120)
     expect(rest(long, 'elevacao-lateral')).toBe(90)
     expect(long.reduce((n, i) => n + i.sets, 0)).toBeGreaterThan(short.reduce((n, i) => n + i.sets, 0))
+  })
+
+  it('with one kind of equipment missing, longer rests (at most 3 min) still fill the range', () => {
+    for (const missing of EQUIPMENT) {
+      const equipment = EQUIPMENT.filter((e) => e !== missing)
+      const plan = generateWorkout(sampleAnswers({ equipment, days: [1, 2, 3, 4, 5, 6], minutesPerWorkout: 90 }), seedExercises)
+      for (const t of plan.templates) {
+        const minutes = estimateTemplateSeconds(t.items) / 60
+        expect(minutes, `sem ${missing}, ${t.name}`).toBeGreaterThanOrEqual(76)
+        expect(minutes, `sem ${missing}, ${t.name}`).toBeLessThanOrEqual(90)
+        for (const i of t.items) expect(i.restSec).toBeLessThanOrEqual(180)
+      }
+    }
   })
 
   it('says which sessions stayed short when the library runs out', () => {

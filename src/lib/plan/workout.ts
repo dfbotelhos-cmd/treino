@@ -2,6 +2,7 @@ import type { Equipment, Exercise, MuscleGroup, TemplateItem, WeekDayPlan, Worko
 import type { Experience, Injury } from '../../types/plan'
 import { MUSCLE_LABELS } from '../labels'
 import { estimateTemplateSeconds } from '../time'
+import { fitTime, stretchRests, type Fitted, type Slot } from './sessionFit'
 import { sessionWindow } from './sessionTime'
 import {
   chooseSplit,
@@ -58,14 +59,6 @@ const SCALE_STEP = 0.1
 const MAX_SCALE = 4
 /** Steps in a row that add no time: the library has no more exercises for these muscles. */
 const STALL_STEPS = 5
-
-interface Slot {
-  muscle: MuscleGroup
-  priority: number
-  exercise: Exercise
-  sets: number
-  rank: number
-}
 
 export function generateWorkout(input: WorkoutInput, library: readonly Exercise[]): WorkoutPlan {
   const days = [...new Set(input.days)].sort((a, b) => a - b)
@@ -125,10 +118,12 @@ interface BuiltSession {
 /**
  * The range chosen is a target for every level: a session shorter than its first minute (76 in 76–90)
  * first gets 2 min of rest on the isolations of the bigger muscles (as in the training doc), then 10% more
- * sets at a time, keeping the share of each muscle, until it is in the range. Too long: trimmed as before.
+ * sets at a time, keeping the share of each muscle, until it is in the range. When the library has no more
+ * exercises, rests get longer (up to 3 min). Too long: trimmed as before.
  */
 export function fillTime(kind: SessionKind, ctx: SessionContext, used: ReadonlyMap<string, number>): BuiltSession {
-  const lowSec = sessionWindow(ctx.input.minutesPerWorkout).min * 60
+  const window = sessionWindow(ctx.input.minutesPerWorkout)
+  const lowSec = window.min * 60
   const base = buildSession(kind, 1, false, ctx, used)
   if (base.seconds >= lowSec || base.cut) return base
   // Trims while filling come from overshooting a step, not from too little time: no "cut" note.
@@ -140,7 +135,10 @@ export function fillTime(kind: SessionKind, ctx: SessionContext, used: ReadonlyM
     flat = next.seconds > best.seconds ? 0 : flat + 1
     if (next.seconds > best.seconds) best = next
   }
-  return { ...best, short: true }
+  // Out of exercises (equipment or pain): longer rests are the last way to use the time.
+  const list = stretchRests(best.list, lowSec, window.max * 60)
+  const seconds = estimateTemplateSeconds(list.map((f) => f.item))
+  return { ...best, list, seconds, short: seconds < lowSec }
 }
 
 function buildSession(
@@ -247,38 +245,6 @@ function whyText(slot: Slot, input: WorkoutInput): string {
       : `Mais volume de ${label}, com outro ângulo.`
     : `Isolador: completa as séries de ${label} sem cansar o resto.`
   return input.favoriteExerciseIds.includes(slot.exercise.id) ? `${base} Você disse que gosta deste.` : base
-}
-
-interface Fitted {
-  slot: Slot
-  item: Omit<TemplateItem, 'id'>
-}
-
-/**
- * Trims the session until it fits the time: shorter rests on isolations, then 4 → 3 sets,
- * then drops the least important isolation, then 3 → 2 sets, then the last exercise.
- */
-export function fitTime(list: Fitted[], limitSec: number): { list: Fitted[]; cut: boolean } {
-  let out = [...list]
-  let cut = false
-  const seconds = () => estimateTemplateSeconds(out.map((f) => f.item))
-  const lastIndex = (test: (f: Fitted) => boolean) => out.findLastIndex(test)
-  while (seconds() > limitSec && out.length > 1) {
-    const rest = lastIndex((f) => !f.slot.exercise.isCompound && f.item.restSec > 60)
-    if (rest >= 0) {
-      out = out.map((f, i) => (i === rest ? { ...f, item: { ...f.item, restSec: 60 } } : f))
-      continue
-    }
-    cut = true
-    const four = lastIndex((f) => f.item.sets > 3)
-    const isolation = lastIndex((f) => !f.slot.exercise.isCompound)
-    const three = lastIndex((f) => f.item.sets > 2)
-    if (four >= 0) out = out.map((f, i) => (i === four ? { ...f, item: { ...f.item, sets: f.item.sets - 1 } } : f))
-    else if (isolation >= 0) out = out.filter((_, i) => i !== isolation)
-    else if (three >= 0) out = out.map((f, i) => (i === three ? { ...f, item: { ...f.item, sets: f.item.sets - 1 } } : f))
-    else out = out.slice(0, -1)
-  }
-  return { list: out, cut }
 }
 
 export function countWeeklySets(templates: readonly WorkoutTemplate[], library: readonly Exercise[]) {

@@ -1,12 +1,31 @@
+import { useEffect } from 'react'
+import { useLiveQuery } from 'dexie-react-hooks'
 import { useRegisterSW } from 'virtual:pwa-register/react'
+import { db } from '../db/db'
 
-/** Shows when a new version is downloaded; the user decides when to reload (never mid-set). */
+/**
+ * New versions: outside a workout the app takes them right away (fixes reach the phone without a tap);
+ * during a workout it only shows the banner, and the user decides when to reload (never mid-set).
+ */
 export function UpdateBanner() {
   const {
     needRefresh: [needRefresh, setNeedRefresh],
     offlineReady: [offlineReady, setOfflineReady],
     updateServiceWorker,
-  } = useRegisterSW()
+  } = useRegisterSW({
+    onRegisteredSW(_url, registration) {
+      if (!registration) return
+      // A phone keeps the app open for days: look for a new version whenever it comes back to the front.
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') registration.update().catch(() => {})
+      })
+    },
+  })
+  const training = useLiveQuery(async () => (await db.sessions.where('status').equals('inProgress').count()) > 0, [])
+
+  useEffect(() => {
+    if (needRefresh && training === false) void updateServiceWorker(true)
+  }, [needRefresh, training, updateServiceWorker])
 
   if (!needRefresh && !offlineReady) return null
 

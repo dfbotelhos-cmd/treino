@@ -1,10 +1,22 @@
+import { execSync } from 'node:child_process'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 // Relative base so the build works at any sub-path (e.g. GitHub Pages /repo-name/).
+/** "16/12/2026 · a8d21e2": build date (Brasília) and commit, so a phone can tell which version it runs. */
+function appVersion(): string {
+  const date = new Date().toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })
+  try {
+    return `${date} · ${execSync('git rev-parse --short HEAD').toString().trim()}`
+  } catch {
+    return date
+  }
+}
+
 export default defineConfig({
+  define: { __APP_VERSION__: JSON.stringify(appVersion()) },
   base: './',
   plugins: [
     react(),

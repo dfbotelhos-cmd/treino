@@ -11,6 +11,7 @@ import { LoadIncrements } from './LoadIncrements'
 import { DataSection } from './DataSection'
 import { AccountSection } from './AccountSection'
 import { useAccount } from '../../cloud/accountFlow'
+import { APP_VERSION } from '../../app/version'
 
 const vibrationSupported = typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function'
 
@@ -140,6 +141,8 @@ export function SettingsPage() {
           <AccountSection />
         </Section>
       )}
+
+      <p className="mb-4 text-center text-sm text-zinc-400">Versão do app: {APP_VERSION}</p>
     </>
   )
 }

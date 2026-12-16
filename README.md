@@ -116,7 +116,8 @@ Depois de criar a conta e aceitar a privacidade, um bot faz cerca de 20 pergunta
   - a faixa é a meta, em todos os níveis: cada treino fica dentro dela ("até 45" fica entre 31 e 45);
   - com tempo sobrando, primeiro sobe o descanso dos isoladores dos músculos maiores para 2 min (como no doc), depois sobem as séries de 10 em 10%, mantendo a proporção entre os músculos;
   - com tempo faltando, corta séries e exercícios até caber, e avisa o que ficou abaixo;
-  - avisa quando um treino não chega ao começo da faixa porque faltam exercícios com o equipamento escolhido;
+  - se os exercícios acabam (pouco equipamento ou dor), os descansos sobem de 30 em 30 s, até 3 min nos compostos e 2:30 nos isoladores;
+  - avisa quando um treino ainda assim não chega ao começo da faixa;
   - as fichas são gravadas uma vez, no fim das perguntas: atualizar o app não muda nada nelas. Quando o montador melhora (`WORKOUT_VERSION` em `src/lib/plan/workoutVersion.ts`), Fichas e Hoje mostram "Fichas novas com o tempo certo", que monta as fichas de novo com as respostas salvas (só fichas e semana; dieta, peso e histórico ficam). "Agora não" não pergunta de novo;
   - tira os exercícios que forçam a articulação com dor e manda procurar médico ou fisioterapeuta;
   - usa só os exercícios da biblioteca do doc;
@@ -211,6 +212,14 @@ worker/         servidor do chat de ajuda (Cloudflare Worker): login, limite di�
 Migrações: o schema do Dexie é versionado em `src/db/db.ts`. Nunca editar uma versão existente; criar `version(n + 1)` com `upgrade()` para migrar sem apagar o histórico.
 
 ## CHANGELOG
+
+### Correção — atualização automática, versão visível e descansos para encher o tempo
+- O app pegava versões novas só depois de tocar em "Atualizar"; quem fechava o aviso seguia com o código antigo e as fichas de 54–61 min. Agora, fora de um treino, a versão nova entra sozinha. Durante o treino continua o aviso.
+- O app procura versão nova sempre que volta para a frente da tela, não só ao abrir.
+- Ajustes mostra a versão do app (data e commit), para conferir no celular.
+- Com pouco equipamento ou dor, o montador alonga os descansos (até 3 min) depois de esgotar os exercícios. Com um tipo de equipamento faltando, todo treino chega à faixa.
+- O montador foi para a versão 3: quem tem fichas mais antigas vê de novo "Fichas novas com o tempo certo".
+- Testes: 322 → 326.
 
 ### Correção — fichas antigas recebem a correção do tempo
 - As correções de tempo só valiam para fichas montadas depois delas: quem já tinha fichas continuava com o Push de 54 min.
