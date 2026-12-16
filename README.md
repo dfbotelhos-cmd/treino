@@ -213,6 +213,12 @@ Migrações: o schema do Dexie é versionado em `src/db/db.ts`. Nunca editar uma
 
 ## CHANGELOG
 
+### Correção — o app avisa quando atualiza
+- Tocar em "Atualizar" recarregava o app tão rápido que parecia que nada tinha acontecido. Testado no navegador: a versão nova entra, sozinha fora do treino.
+- Agora, depois de uma atualização, aparece uma vez "App atualizado: versão …" (data e commit, a mesma de Ajustes).
+- Conferido no navegador com respostas de 6 dias e 76–90 min: o cartão "Fichas novas com o tempo certo" aparece em Fichas, e as fichas novas ficam entre 76 e 81 min.
+- Testes: 326 → 330.
+
 ### Correção — atualização automática, versão visível e descansos para encher o tempo
 - O app pegava versões novas só depois de tocar em "Atualizar"; quem fechava o aviso seguia com o código antigo e as fichas de 54–61 min. Agora, fora de um treino, a versão nova entra sozinha. Durante o treino continua o aviso.
 - O app procura versão nova sempre que volta para a frente da tela, não só ao abrir.
