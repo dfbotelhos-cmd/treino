@@ -7,7 +7,7 @@ describe('App shell', () => {
   it('shows the bottom navigation with the 5 sections', () => {
     render(<App />)
     const nav = screen.getByRole('navigation', { name: 'Navegação principal' })
-    for (const label of ['Hoje', 'Fichas', 'Progresso', 'Dieta', 'Ajustes']) {
+    for (const label of ['Hoje', 'Fichas', 'Progresso', 'Ajustes']) {
       expect(nav).toHaveTextContent(label)
     }
   })

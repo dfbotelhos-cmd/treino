@@ -5,7 +5,7 @@ export interface CloudUser {
   email: string | null
   /** 'password' (e-mail) and/or 'google.com'. */
   providers: string[]
-  /** Google accounts always are; e-mail accounts after the confirmation link. The help chat needs it. */
+  /** Google accounts always are; e-mail accounts after the confirmation link. */
   emailVerified: boolean
 }
 
@@ -23,11 +23,6 @@ export interface CloudApi {
   reauthGoogle(): Promise<void>
   deleteCurrentUser(): Promise<void>
   remote(uid: string): RemoteStore
-  /** Proof of login for the help chat server (Firebase renews it when it expires). */
-  idToken(): Promise<string>
-  sendVerificationEmail(): Promise<void>
-  /** Reads the account again (e.g. after the e-mail was confirmed in another app). */
-  reloadUser(): Promise<CloudUser | null>
 }
 
 let loading: Promise<CloudApi> | null = null

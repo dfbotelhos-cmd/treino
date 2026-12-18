@@ -19,7 +19,6 @@ function data(extra: Partial<BackupData> = {}): BackupData {
     weekPlan: seedWeekPlan,
     sessions: [session('a', at(2026, 12, 1), { x: [[20, 10]] }), session('b', at(2026, 12, 8), { x: [[22, 10]] })],
     bodyWeights: [{ date: '2026-12-08', kg: 57.6 }],
-    dietLogs: [{ date: '2026-12-08', doneMealIds: ['breakfast'] }, { date: '2026-12-09', doneMealIds: [] }],
     settings: [defaultSettings],
     meta: [{ key: 'seedVersion', value: 1 }],
     ...extra,
@@ -34,13 +33,13 @@ describe('backup file', () => {
   })
 
   it('names the file with the local date', () => {
-    expect(backupFileName(new Date(2026, 0, 5, 23, 59))).toBe('treino-backup-2026-01-05.json')
+    expect(backupFileName(new Date(2026, 0, 5, 23, 59))).toBe('vortex-backup-2026-01-05.json')
   })
 
   it('rejects files that are not a backup, with a message in Portuguese', () => {
     expect(parseBackup('não é json')).toEqual({ ok: false, error: expect.stringContaining('JSON válido') })
-    expect(parseBackup('{"a":1}')).toEqual({ ok: false, error: 'Este arquivo não é um backup do Treino.' })
-    expect(parseBackup('[]')).toEqual({ ok: false, error: 'Este arquivo não é um backup do Treino.' })
+    expect(parseBackup('{"a":1}')).toEqual({ ok: false, error: 'Este arquivo não é um backup do Vortex Progression.' })
+    expect(parseBackup('[]')).toEqual({ ok: false, error: 'Este arquivo não é um backup do Vortex Progression.' })
   })
 
   it('rejects a newer version and damaged tables', () => {
@@ -57,6 +56,15 @@ describe('backup file', () => {
     expect(parseBackup(JSON.stringify(noSettings))).toEqual({ ok: false, error: expect.stringContaining('ajustes') })
   })
 
+  it('still opens backups from before Vortex Progression, with the diet check-ins left out', () => {
+    const old = makeBackup(data(), new Date(2026, 11, 11, 9))
+    const raw = JSON.parse(JSON.stringify(old)) as { data: Record<string, unknown> }
+    raw.data.dietLogs = [{ date: '2026-12-08', doneMealIds: ['breakfast'] }]
+    ;(raw.data.settings as Record<string, unknown>[])[0]!.dietTargets = { kcal: 3000, proteinG: 160 }
+    const parsed = parseBackup(JSON.stringify(raw))
+    expect(parsed.ok).toBe(true)
+  })
+
   it('summarizes what will be restored', () => {
     expect(backupSummary(data())).toEqual({
       finishedSessions: 2,
@@ -64,7 +72,6 @@ describe('backup file', () => {
       lastAt: at(2026, 12, 8),
       templates: seedTemplates.length,
       bodyWeights: 1,
-      dietDays: 1,
     })
     expect(backupSummary(data({ sessions: [] })).firstAt).toBeUndefined()
   })

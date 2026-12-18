@@ -7,7 +7,7 @@ import { useTour } from './tourStore'
 
 // The tour opens lazy screens: load them once up front, so the test doesn't depend on how busy the machine is.
 beforeAll(async () => {
-  await Promise.all([import('../progress/ProgressPage'), import('../diet/DietPage'), import('../help/HelpPage')])
+  await Promise.all([import('../progress/ProgressPage'), import('../help/HelpPage')])
 }, 60_000)
 
 beforeEach(async () => {
@@ -30,13 +30,12 @@ describe('tour of the app', () => {
     for (const [name, hash] of [
       ['Fichas', '#/fichas'],
       ['Progresso', '#/progresso'],
-      ['Dieta', '#/dieta'],
       ['Ajustes', '#/ajustes'],
       ['Ajuda', '#/ajuda'],
     ] as const) {
       await user.click(screen.getByRole('button', { name: 'Próximo' }))
       expect(await step(name)).toBeInTheDocument()
-      // Lazy screens (Progresso, Dieta, Ajuda) change the address once they are loaded.
+      // Lazy screens (Progresso, Ajuda) change the address once they are loaded.
       await waitFor(() => expect(window.location.hash).toBe(hash), { timeout: 5000 })
     }
     await user.click(screen.getByRole('button', { name: 'Começar a usar' }))

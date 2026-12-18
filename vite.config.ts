@@ -27,9 +27,10 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'apple-touch-icon-180x180.png', 'icon.svg'],
       manifest: {
-        name: 'Treino — Hipertrofia',
-        short_name: 'Treino',
-        description: 'Programar, executar e acompanhar treinos de hipertrofia, 100% offline.',
+        // Short name on the home screen: Android cuts names longer than about 12 letters.
+        name: 'Vortex Progression',
+        short_name: 'Vortex',
+        description: 'Monte seu treino, anote cargas e repetições e veja sua evolução. Funciona sem internet.',
         lang: 'pt-BR',
         start_url: './',
         scope: './',

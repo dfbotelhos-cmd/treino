@@ -1,5 +1,4 @@
 import type { Exercise } from '../../types/domain'
-import { FOOD_BY_ID } from '../../lib/plan/foods'
 import { dayLabel, WEEK_ORDER, type Draft, type Question } from './questions'
 
 const decimal = (n: number) => String(n).replace('.', ',')
@@ -30,10 +29,6 @@ export function answerText(q: Question, d: Draft, library: readonly Exercise[]):
       const entries = Object.entries(d.loads ?? {})
       if (!entries.length) return 'Não sei agora'
       return entries.map(([id, kg]) => `${library.find((e) => e.id === id)?.name ?? id}: ${decimal(kg)} kg`).join(', ')
-    }
-    case 'foods': {
-      const names = (d[q.field] ?? []).map((id) => FOOD_BY_ID.get(id)?.name).filter(Boolean)
-      return names.length ? names.join(', ') : 'Nenhum'
     }
   }
 }

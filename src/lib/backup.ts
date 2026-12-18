@@ -1,10 +1,10 @@
 /*
  * Backup file: every table of the database in one JSON, so changing phones loses nothing.
+ * Older files may also carry "dietLogs" (the diet tab before Vortex Progression): ignored.
  * Pure: reading/writing the database is in db/repos/backup.ts.
  */
 import type {
   BodyWeight,
-  DietLog,
   Exercise,
   MetaEntry,
   Session,
@@ -12,7 +12,9 @@ import type {
   WeekDayPlan,
   WorkoutTemplate,
 } from '../types/domain'
+import { APP_NAME } from './brand'
 
+/** Kept from the app's first name, so older backup files still open. */
 export const BACKUP_FORMAT = 'treino-backup'
 /** Bump when the file layout changes; parseBackup must keep reading older versions. */
 export const BACKUP_VERSION = 1
@@ -23,7 +25,6 @@ export interface BackupData {
   weekPlan: WeekDayPlan[]
   sessions: Session[]
   bodyWeights: BodyWeight[]
-  dietLogs: DietLog[]
   settings: Settings[]
   meta: MetaEntry[]
 }
@@ -34,7 +35,6 @@ export const BACKUP_TABLES = [
   'weekPlan',
   'sessions',
   'bodyWeights',
-  'dietLogs',
   'settings',
   'meta',
 ] as const satisfies readonly (keyof BackupData)[]
@@ -51,10 +51,10 @@ export function makeBackup(data: BackupData, now: Date): BackupFile {
   return { format: BACKUP_FORMAT, version: BACKUP_VERSION, exportedAt: now.toISOString(), data }
 }
 
-/** "treino-backup-2026-12-11.json" (local date). */
+/** "vortex-backup-2026-12-11.json" (local date). */
 export function backupFileName(now: Date): string {
   const p = (n: number) => String(n).padStart(2, '0')
-  return `treino-backup-${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}.json`
+  return `vortex-backup-${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}.json`
 }
 
 export type ParseResult = { ok: true; backup: BackupFile } | { ok: false; error: string }
@@ -74,8 +74,7 @@ const RECORD_CHECKS: Record<keyof BackupData, (r: Rec) => boolean> = {
     isStr(r.id) && isStr(r.templateId) && isNum(r.startedAt) && isStr(r.status) && Array.isArray(r.entries) &&
     Array.isArray(r.exerciseIds) && isObj(r.templateSnapshot),
   bodyWeights: (r) => isIsoDate(r.date) && isNum(r.kg),
-  dietLogs: (r) => isIsoDate(r.date) && Array.isArray(r.doneMealIds),
-  settings: (r) => r.id === 'app' && isObj(r.loadIncrements) && isObj(r.dietTargets) && isObj(r.bodyWeightGoal),
+  settings: (r) => r.id === 'app' && isObj(r.loadIncrements) && isObj(r.bodyWeightGoal),
   meta: (r) => isStr(r.key),
 }
 
@@ -85,7 +84,6 @@ const TABLE_LABELS: Record<keyof BackupData, string> = {
   weekPlan: 'plano da semana',
   sessions: 'treinos',
   bodyWeights: 'pesagens',
-  dietLogs: 'dieta',
   settings: 'ajustes',
   meta: 'controle',
 }
@@ -96,10 +94,10 @@ export function parseBackup(text: string): ParseResult {
   try {
     raw = JSON.parse(text)
   } catch {
-    return { ok: false, error: 'O arquivo não é um JSON válido. Escolha o arquivo treino-backup-….json.' }
+    return { ok: false, error: 'O arquivo não é um JSON válido. Escolha o arquivo de backup do app (….json).' }
   }
   if (!isObj(raw) || raw.format !== BACKUP_FORMAT) {
-    return { ok: false, error: 'Este arquivo não é um backup do Treino.' }
+    return { ok: false, error: `Este arquivo não é um backup do ${APP_NAME}.` }
   }
   if (!isNum(raw.version) || raw.version < 1) return { ok: false, error: 'Backup sem versão: arquivo danificado.' }
   if (raw.version > BACKUP_VERSION) {
@@ -148,7 +146,6 @@ export interface BackupSummary {
   lastAt?: number
   templates: number
   bodyWeights: number
-  dietDays: number
 }
 
 export function backupSummary(data: BackupData): BackupSummary {
@@ -159,6 +156,5 @@ export function backupSummary(data: BackupData): BackupSummary {
     lastAt: finished.length ? Math.max(...finished) : undefined,
     templates: data.templates.length,
     bodyWeights: data.bodyWeights.length,
-    dietDays: data.dietLogs.filter((d) => d.doneMealIds.length > 0).length,
   }
 }

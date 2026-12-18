@@ -51,7 +51,7 @@ export function LoginScreen({ notice }: { notice?: string }) {
   const offline = typeof navigator !== 'undefined' && navigator.onLine === false
 
   return (
-    <AuthShell title="Entrar" subtitle="Seu treino e sua dieta, salvos na sua conta.">
+    <AuthShell title="Entrar" subtitle="Seu treino e sua evolução, salvos na sua conta.">
       {info && (
         <p role="status" className="mb-4 rounded-xl bg-zinc-900 p-3 text-sm text-zinc-200">
           ✓ {info}

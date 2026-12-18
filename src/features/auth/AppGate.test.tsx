@@ -21,9 +21,9 @@ async function acceptPrivacy() {
   await user.click(screen.getByRole('button', { name: 'Continuar' }))
 }
 
-/** Right after consent come the first questions; these tests keep the current workouts and diet. */
+/** Right after consent come the first questions; these tests keep the current workouts. */
 async function skipQuestions() {
-  await userEvent.click(await screen.findByRole('button', { name: 'Pular — manter o treino e a dieta atuais' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Pular — manter o treino atual' }))
 }
 
 afterEach(async () => {
@@ -129,8 +129,8 @@ describe('accounts', () => {
     await user.type(screen.getByLabelText('Senha'), 'certa')
     await user.click(screen.getByRole('button', { name: 'Entrar' }))
 
-    expect(await screen.findByText(/agora há um chat de ajuda com IA/, {}, { timeout: 3000 })).toBeInTheDocument()
-    expect(screen.getByText('Assistente com IA')).toBeInTheDocument()
+    expect(await screen.findByText(/o texto sobre os seus dados foi atualizado/, {}, { timeout: 3000 })).toBeInTheDocument()
+    expect(screen.queryByText('Assistente com IA')).not.toBeInTheDocument()
     await acceptPrivacy()
     await nav()
     expect((await db.profile.get('me'))?.consentVersion).toBe(CONSENT_VERSION)

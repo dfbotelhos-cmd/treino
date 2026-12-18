@@ -9,7 +9,6 @@ import {
   completeAnswers,
   exerciseChoices,
   firstPending,
-  foodChoices,
   loadLifts,
   parseNumber,
   QUESTIONS,
@@ -94,15 +93,6 @@ describe('first questions', () => {
       'supino-reto',
       'leg-press-45',
     ])
-  })
-
-  it('hides foods with the allergens and outside the diet style', () => {
-    const names = foodChoices({ allergies: ['milk'], dietStyle: 'vegetarian' }, 'likedFoodIds').flatMap((g) => g.foods.map((f) => f.id))
-    expect(names).toContain('ovo')
-    expect(names.some((id) => ['iogurte', 'queijo-minas', 'mussarela'].includes(id))).toBe(false)
-    expect(names).not.toContain('frango')
-    // Foods marked "não como" don't come back as favorites.
-    expect(foodChoices({ dislikedFoodIds: ['ovo'] }, 'likedFoodIds').flatMap((g) => g.foods.map((f) => f.id))).not.toContain('ovo')
   })
 
   it('writes the answers as chat bubbles', () => {

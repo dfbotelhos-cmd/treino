@@ -15,7 +15,5 @@ export const defaultSettings: Settings = {
   deloadEveryWeeks: 6,
   soundEnabled: true,
   vibrationEnabled: true,
-  dietTargets: { kcal: 3000, proteinG: 160 },
-  heightCm: 168,
   bodyWeightGoal: { startDate: '2026-12-01', startKg: 57, targetDate: '2027-07-01', targetKg: 64 },
 }

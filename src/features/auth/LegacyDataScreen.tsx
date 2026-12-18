@@ -12,7 +12,6 @@ export function LegacyDataScreen({ summary }: { summary: LegacySummary }) {
   const parts = [
     summary.sessions > 0 && plural(summary.sessions, 'treino', 'treinos'),
     summary.bodyWeights > 0 && plural(summary.bodyWeights, 'pesagem', 'pesagens'),
-    summary.dietDays > 0 && `${plural(summary.dietDays, 'dia', 'dias')} de dieta`,
   ].filter(Boolean)
 
   async function choose(take: boolean) {

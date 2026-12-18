@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 
-/** Page title. The "?" opens the help chat (hidden on the help page itself). */
+/** Page title. The "?" opens the help page (hidden on the help page itself). */
 export function PageHeader({ title, subtitle, help = true }: { title: string; subtitle?: ReactNode; help?: boolean }) {
   return (
     <header className="mb-4 flex items-start gap-3">

@@ -36,11 +36,8 @@ describe('plan repo', () => {
     expect((await db.weekPlan.get(1))?.templateId).toBe(plan.workout.weekPlan.find((d) => d.day === 1)?.templateId)
     const settings = await db.settings.get('app')
     expect(settings).toMatchObject({
-      heightCm: 168,
-      dietTargets: { kcal: plan.energy.kcal, proteinG: plan.energy.proteinG },
       bodyWeightGoal: { startDate: '2026-12-11', startKg: 57, targetKg: 64, targetDate: plan.targetDate },
     })
-    expect(settings?.dietPlan?.meals).toHaveLength(5)
     expect(settings?.soundEnabled).toBeDefined() // other settings stay
     expect(await db.bodyWeights.get('2026-12-11')).toEqual({ date: '2026-12-11', kg: 57 })
     expect(await db.sessions.get('s1')).toBeDefined()

@@ -32,7 +32,6 @@ describe('Ajustes → Dados', () => {
     await db.sessions.add(session('s1', at(2026, 11, 3), { [exId]: [[20, 10], [20, 9]] }))
     await db.sessions.add(session('s2', at(2026, 12, 8), { [exId]: [[22.5, 8]] }))
     await db.bodyWeights.bulkAdd([{ date: '2026-12-01', kg: 57.3 }, { date: '2026-12-08', kg: 57.6 }])
-    await db.dietLogs.add({ date: '2026-12-08', doneMealIds: ['breakfast', 'lunch'] })
     await db.settings.update('app', { accent: 'violeta', deloadEveryWeeks: 8 })
     await db.templates.update('push', { name: 'Push editado' })
 
@@ -40,7 +39,7 @@ describe('Ajustes → Dados', () => {
     // First render of a lazy page: slow when the whole suite runs in parallel.
     expect(await screen.findByText(/Último backup: nunca/, {}, { timeout: 5000 })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Salvar backup (JSON)' }))
-    expect(await screen.findByRole('status')).toHaveTextContent(/Backup salvo: treino-backup-\d{4}-\d{2}-\d{2}\.json/)
+    expect(await screen.findByRole('status')).toHaveTextContent(/Backup salvo: vortex-backup-\d{4}-\d{2}-\d{2}\.json/)
     expect(await screen.findByText(/Último backup: hoje/)).toBeInTheDocument()
     const [name, json, type] = saved.mock.calls[0]!
     expect(type).toBe('application/json')
@@ -54,7 +53,8 @@ describe('Ajustes → Dados', () => {
 
     const dialog = await screen.findByRole('alertdialog', { name: 'Restaurar este backup?' })
     expect(dialog).toHaveTextContent('2 treinos (3 nov 2026 a 8 dez 2026)')
-    expect(dialog).toHaveTextContent('2 pesagens · 1 dia de dieta')
+    expect(dialog).toHaveTextContent('2 pesagens')
+    expect(dialog).not.toHaveTextContent('dieta')
     expect(dialog).toHaveTextContent('apaga e substitui todos os dados')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Restaurar' }))
 
@@ -62,7 +62,6 @@ describe('Ajustes → Dados', () => {
     expect(await db.sessions.count()).toBe(2)
     expect((await db.sessions.get('s2'))?.entries[0]?.sets[0]).toMatchObject({ weightKg: 22.5, reps: 8 })
     expect(await db.bodyWeights.toArray()).toEqual([{ date: '2026-12-01', kg: 57.3 }, { date: '2026-12-08', kg: 57.6 }])
-    expect((await db.dietLogs.get('2026-12-08'))?.doneMealIds).toEqual(['breakfast', 'lunch'])
     expect((await db.templates.get('push'))?.name).toBe('Push editado')
     expect(await db.settings.get('app')).toMatchObject({ accent: 'violeta', deloadEveryWeeks: 8 })
     expect(document.documentElement.dataset.accent).toBe('violeta')
@@ -74,7 +73,7 @@ describe('Ajustes → Dados', () => {
     renderAt('/ajustes')
     const input = await screen.findByLabelText('Restaurar backup…')
     await userEvent.upload(input, new File(['{"foo":1}'], 'outro.json', { type: 'application/json' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Este arquivo não é um backup do Treino.')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Este arquivo não é um backup do Vortex Progression.')
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
   })
 

@@ -37,9 +37,6 @@ export function mockCloud(initial: CloudUser | null = null) {
     reauthGoogle: vi.fn(() => Promise.resolve()),
     deleteCurrentUser: vi.fn(() => Promise.resolve(emit(null))),
     remote: (uid: string) => remoteOf(uid),
-    idToken: vi.fn(() => Promise.resolve('token-de-teste')),
-    sendVerificationEmail: vi.fn(() => Promise.resolve()),
-    reloadUser: vi.fn(() => Promise.resolve(current)),
   }
   return { api, remoteOf }
 }

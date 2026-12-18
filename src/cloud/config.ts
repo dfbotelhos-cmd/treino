@@ -16,9 +16,3 @@ export const firebaseConfig: FirebaseOptions | null = {
 }
 
 export const cloudEnabled: boolean = firebaseConfig !== null
-
-/**
- * Address of the help chat server (Cloudflare Worker in worker/). Not a secret: the Anthropic key
- * stays inside the Worker. null = the chat shows that it is not switched on yet.
- */
-export const assistantUrl: string | null = null

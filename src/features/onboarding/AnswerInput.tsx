@@ -7,7 +7,6 @@ import {
   checkNumber,
   dayLabel,
   exerciseChoices,
-  foodChoices,
   loadLifts,
   parseNumber,
   WEEK_ORDER,
@@ -52,17 +51,6 @@ export function AnswerInput({ question: q, draft, library, onAnswer }: Props) {
           groups={exerciseChoices(library, draft, q.field).map((g) => ({ label: g.label, items: g.exercises.map((e) => ({ id: e.id, label: e.name })) }))}
           danger={q.field === 'avoidExerciseIds'}
           emptyLabel="Nenhum em especial"
-          onDone={(ids) => onAnswer({ [q.field]: ids })}
-        />
-      )
-    case 'foods':
-      return (
-        <PickMany
-          key={q.id}
-          initial={draft[q.field] ?? []}
-          groups={foodChoices(draft, q.field).map((g) => ({ label: g.label, items: g.foods.map((f) => ({ id: f.id, label: f.name })) }))}
-          danger={q.field === 'dislikedFoodIds'}
-          emptyLabel="Nenhum"
           onDone={(ids) => onAnswer({ [q.field]: ids })}
         />
       )
@@ -119,7 +107,6 @@ function NumberAnswer({ question: q, draft, onAnswer }: { question: Extract<Ques
 
 function MultiAnswer({ question: q, draft, onAnswer }: { question: Extract<Question, { kind: 'multi' }>; draft: Draft; onAnswer: Props['onAnswer'] }) {
   const [values, setValues] = useState<string[]>([...(draft[q.field] ?? [])])
-  const danger = q.field === 'allergies'
   return (
     <div>
       <ChipGroup>
@@ -129,7 +116,7 @@ function MultiAnswer({ question: q, draft, onAnswer }: { question: Extract<Quest
           </Chip>
         )}
         {q.options.map((o) => (
-          <Chip key={o.value} danger={danger} selected={values.includes(o.value)} onClick={() => setValues((v) => toggle(v, o.value))}>
+          <Chip key={o.value} selected={values.includes(o.value)} onClick={() => setValues((v) => toggle(v, o.value))}>
             {o.label}
           </Chip>
         ))}

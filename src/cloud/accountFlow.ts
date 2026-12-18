@@ -2,7 +2,6 @@ import Dexie from 'dexie'
 import { create } from 'zustand'
 import { accountDbName, db, openAccountDb, openLocalDb } from '../db/db'
 import { needsOnboarding } from '../db/repos/plan'
-import { clearChat } from '../features/help/chatStorage'
 import { clearDraft, draftKey } from '../features/onboarding/draft'
 import { useWorkoutStore } from '../store/workoutStore'
 import { cloudEnabled } from './config'
@@ -17,7 +16,7 @@ export type Screen =
   | { kind: 'signedOut'; notice?: string }
   | { kind: 'legacy'; summary: LegacySummary }
   | { kind: 'consent' }
-  | { kind: 'onboarding' } // first questions: workout and diet built from the answers
+  | { kind: 'onboarding' } // first questions: workout built from the answers
   | { kind: 'ready' }
   | { kind: 'error'; message: string }
 
@@ -149,10 +148,7 @@ export function finishOnboarding(): void {
 }
 
 export async function signOutAccount(): Promise<void> {
-  const { uid } = useAccount.getState()
   await getCloud().signOut()
-  // The help chat stays on the device only while the account is in use here.
-  if (uid) clearChat(uid)
   if (useAccount.getState().uid) await leaveAccount()
 }
 
@@ -171,14 +167,6 @@ export async function deleteAccount(): Promise<void> {
   await leaveAccount('Sua conta e todos os seus dados foram apagados.')
   await deleteLocalAccountData(uid)
   clearDraft(draftKey(uid))
-  clearChat(uid)
-}
-
-/** Reads the account again (the e-mail may have been confirmed meanwhile). */
-export async function refreshUser(): Promise<CloudUser | null> {
-  const user = await getCloud().reloadUser()
-  if (user) set({ user })
-  return user
 }
 
 function readLastUid(): string | null {

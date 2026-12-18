@@ -32,8 +32,7 @@ export function RestoreConfirm({ backup, hasActiveWorkout, busy, onConfirm, onCa
         {madeText && <p>{madeText}</p>}
         <p>
           {plural(s.finishedSessions, 'treino', 'treinos')}
-          {range} · {plural(s.templates, 'ficha', 'fichas')} · {plural(s.bodyWeights, 'pesagem', 'pesagens')} ·{' '}
-          {plural(s.dietDays, 'dia', 'dias')} de dieta
+          {range} · {plural(s.templates, 'ficha', 'fichas')} · {plural(s.bodyWeights, 'pesagem', 'pesagens')}
         </p>
         <p className="text-warn">
           ! Isso apaga e substitui todos os dados deste aparelho.

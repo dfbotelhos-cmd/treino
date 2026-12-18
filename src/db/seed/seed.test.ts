@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { AppDB } from '../db'
 import { seedExercises } from './exercises'
 import { seedTemplates, seedWeekPlan } from './templates'
-import { meals } from './diet'
 
 describe('seed integrity', () => {
   const ids = new Set(seedExercises.map((e) => e.id))
@@ -33,11 +32,6 @@ describe('seed integrity', () => {
   it('week: 6 training days (Push, Pull, Pernas A, Push, Pull, Pernas B) and Sunday off', () => {
     const byDay = Object.fromEntries(seedWeekPlan.map((d) => [d.day, d.templateId]))
     expect(byDay).toEqual({ 0: null, 1: 'push', 2: 'pull', 3: 'legs-a', 4: 'push', 5: 'pull', 6: 'legs-b' })
-  })
-
-  it('diet totals match the doc (~3.145 kcal, ~158 g)', () => {
-    expect(meals.reduce((s, m) => s + m.kcal, 0)).toBe(3145)
-    expect(meals.reduce((s, m) => s + m.proteinG, 0)).toBe(158)
   })
 })
 

@@ -1,4 +1,4 @@
-import type { DietPlan, OnboardingAnswers } from './plan'
+import type { OnboardingAnswers } from './plan'
 
 export const MUSCLE_GROUPS = [
   'chest',
@@ -110,12 +110,6 @@ export interface BodyWeight {
   kg: number
 }
 
-export interface DietLog {
-  /** YYYY-MM-DD */
-  date: string
-  doneMealIds: string[]
-}
-
 export type LoadIncrements = Record<Equipment, number>
 
 export interface Settings {
@@ -124,8 +118,6 @@ export interface Settings {
   deloadEveryWeeks: number
   soundEnabled: boolean
   vibrationEnabled: boolean
-  dietTargets: { kcal: number; proteinG: number }
-  heightCm: number
   bodyWeightGoal: { startDate: string; startKg: number; targetDate: string; targetKg: number }
   /** Monday (YYYY-MM-DD) of the week the last deload was applied, if any. */
   lastDeloadWeekStart?: string
@@ -133,8 +125,6 @@ export interface Settings {
   previousDeloadWeekStart?: string
   /** Highlight color of the interface. */
   accent?: AccentName
-  /** Menu built from the first questions. Absent = the menu from the diet doc. */
-  dietPlan?: DietPlan
 }
 
 export const ACCENT_NAMES = ['lima', 'violeta', 'ciano', 'laranja'] as const

@@ -1,7 +1,6 @@
 import Dexie, { type EntityTable, type Transaction } from 'dexie'
 import type {
   BodyWeight,
-  DietLog,
   Exercise,
   MetaEntry,
   OutboxEntry,
@@ -32,7 +31,6 @@ export const SYNCED_TABLES = [
   'weekPlan',
   'sessions',
   'bodyWeights',
-  'dietLogs',
   'settings',
   'profile',
 ] as const
@@ -44,7 +42,6 @@ export class AppDB extends Dexie {
   weekPlan!: EntityTable<WeekDayPlan, 'day'>
   sessions!: EntityTable<Session, 'id'>
   bodyWeights!: EntityTable<BodyWeight, 'date'>
-  dietLogs!: EntityTable<DietLog, 'date'>
   settings!: EntityTable<Settings, 'id'>
   meta!: EntityTable<MetaEntry, 'key'>
   profile!: EntityTable<Profile, 'id'>
@@ -62,6 +59,7 @@ export class AppDB extends Dexie {
       weekPlan: 'day',
       sessions: 'id, templateId, startedAt, status, *exerciseIds',
       bodyWeights: 'date',
+      // Diet check-ins, from before Vortex Progression: no screen uses them, kept so nothing is wiped.
       dietLogs: 'date',
       settings: 'id',
       meta: 'key',

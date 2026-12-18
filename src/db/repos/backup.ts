@@ -16,7 +16,6 @@ export async function readAllData(source: AppDB = db): Promise<BackupData> {
     weekPlan: await source.weekPlan.toArray(),
     sessions: await source.sessions.toArray(),
     bodyWeights: await source.bodyWeights.toArray(),
-    dietLogs: await source.dietLogs.toArray(),
     settings: await source.settings.toArray(),
     meta: (await source.meta.toArray()).filter((m) => !isLocalMeta(m.key)),
   }))
@@ -52,7 +51,6 @@ export async function replaceAllData(data: BackupData, target: AppDB = db): Prom
     await target.weekPlan.bulkAdd(data.weekPlan)
     await target.sessions.bulkAdd(data.sessions)
     await target.bodyWeights.bulkAdd(data.bodyWeights)
-    await target.dietLogs.bulkAdd(data.dietLogs)
     await target.settings.bulkAdd(data.settings)
     await target.meta.bulkAdd([...data.meta.filter((m) => !isLocalMeta(m.key)), ...keep])
   })

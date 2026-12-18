@@ -1,4 +1,4 @@
-import type { RouteObject } from 'react-router'
+import { redirect, type RouteObject } from 'react-router'
 import { Layout } from './Layout'
 import { TodayPage } from '../features/today/TodayPage'
 import { TemplatesPage } from '../features/templates/TemplatesPage'
@@ -9,7 +9,7 @@ import { SettingsPage } from '../features/settings/SettingsPage'
 import { WorkoutPage } from '../features/workout/WorkoutPage'
 import { SummaryPage } from '../features/workout/SummaryPage'
 
-// Progress (charts), Diet, Help and the first questions are lazy-loaded so they don't slow down opening "Hoje".
+// Progress (charts), Help and the first questions are lazy-loaded so they don't slow down opening "Hoje".
 // The library lives under /fichas so the "Fichas" tab stays highlighted.
 export const routes: RouteObject[] = [
   // Gym mode: full screen, no bottom bar.
@@ -38,10 +38,8 @@ export const routes: RouteObject[] = [
         lazy: () =>
           import('../features/progress/exercises/ExerciseProgressPage').then((m) => ({ Component: m.default })),
       },
-      {
-        path: 'dieta',
-        lazy: () => import('../features/diet/DietPage').then((m) => ({ Component: m.default })),
-      },
+      // The diet tab is gone (Vortex Progression is about training): old links open "Hoje".
+      { path: 'dieta', loader: () => redirect('/') },
       { path: 'ajustes', Component: SettingsPage },
       // Help (the "?" in the page headers): the chat is only downloaded when opened.
       { path: 'ajuda', lazy: () => import('../features/help/HelpPage').then((m) => ({ Component: m.default })) },

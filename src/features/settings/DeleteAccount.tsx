@@ -38,7 +38,7 @@ export function DeleteAccount({ onCancel }: { onCancel: () => void }) {
       </p>
       <div id={descId} className="mt-1 space-y-1 text-sm text-zinc-300">
         <p>
-          Apaga para sempre seus treinos, pesagens, dieta, respostas e a própria conta — na nuvem e neste aparelho.
+          Apaga para sempre seus treinos, pesagens, respostas e a própria conta — na nuvem e neste aparelho.
         </p>
         <p className="text-warn">! Não dá para desfazer. Para guardar uma cópia, salve um backup em Dados antes.</p>
         {offline && <p className="text-warn">! Conecte-se à internet para apagar a conta.</p>}

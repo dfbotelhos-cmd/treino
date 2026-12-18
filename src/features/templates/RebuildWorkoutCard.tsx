@@ -39,7 +39,7 @@ export function RebuildWorkoutCard() {
         <>
           <p className="mb-3 text-warn">
             ! Isso troca todas as fichas pelas novas, montadas com as mesmas respostas. Mudanças que você fez à mão nas
-            fichas se perdem. Histórico, dieta e peso continuam iguais.
+            fichas se perdem. Histórico e peso continuam iguais.
           </p>
           <div className="flex gap-2">
             <Button className="flex-1" disabled={busy} onClick={() => setConfirming(false)}>

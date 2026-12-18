@@ -9,23 +9,19 @@ import { AuthShell } from './AuthShell'
 const POINTS: { title: string; text: string }[] = [
   {
     title: 'O que fica guardado',
-    text: 'Seus treinos, cargas e repetições, pesagens, o que você marca da dieta e seus ajustes. Se você responder às perguntas iniciais, também idade, altura, metas, preferências, alergias e restrições alimentares.',
+    text: 'Seus treinos, cargas e repetições, pesagens e seus ajustes. Se você responder às perguntas iniciais, também idade, altura, peso, metas e as dores ou lesões que contar.',
   },
   {
     title: 'Para quê',
-    text: 'Só para montar e acompanhar o seu treino e a sua dieta. Nada é vendido e não há anúncios.',
+    text: 'Só para montar o seu treino e mostrar a sua evolução. Nada é vendido e não há anúncios.',
   },
   {
     title: 'Onde fica',
     text: 'Neste aparelho e numa cópia na nuvem (Google Firebase) ligada à sua conta, para você não perder nada e poder usar em outro aparelho. Só a sua conta acessa esses dados.',
   },
   {
-    title: 'Assistente com IA',
-    text: 'O chat de ajuda (o ? no alto das telas) usa a IA Claude, da empresa Anthropic (EUA). Só quando você manda uma pergunta, ela e um resumo do seu plano (idade, peso, metas, treinos, alergias e restrições; sem nome nem e-mail) passam pelo servidor do app na Cloudflare e vão para a Anthropic, que escreve a resposta. A conversa fica só neste aparelho; o servidor guarda apenas quantas mensagens a conta mandou no dia, por 2 dias.',
-  },
-  {
     title: 'Dados de saúde',
-    text: 'Peso, medidas e alergias são dados sensíveis pela LGPD. Eles só são usados para o seu plano.',
+    text: 'Peso, medidas e lesões são dados sensíveis pela LGPD. Eles só são usados para o seu treino e a sua evolução.',
   },
   {
     title: 'Seus direitos',
@@ -37,7 +33,7 @@ const POINTS: { title: string; text: string }[] = [
   },
 ]
 
-/** LGPD: weight and allergies are health data, so the app asks before collecting them. */
+/** LGPD: weight and injuries are health data, so the app asks before collecting them. */
 export function ConsentScreen() {
   const [agreed, setAgreed] = useState(false)
   const [ageOk, setAgeOk] = useState(false)
@@ -58,7 +54,7 @@ export function ConsentScreen() {
     <AuthShell title="Seus dados" subtitle="Antes de começar, veja como o app cuida das suas informações.">
       {agreedBefore > 0 && agreedBefore < CONSENT_VERSION && (
         <p role="status" className="mb-3 rounded-xl bg-accent/15 p-3 text-sm text-zinc-100">
-          <span className="font-semibold">O que mudou:</span> agora há um chat de ajuda com IA (item Assistente com IA).
+          <span className="font-semibold">O que mudou:</span> o texto sobre os seus dados foi atualizado.
           Leia e aceite de novo para continuar.
         </p>
       )}

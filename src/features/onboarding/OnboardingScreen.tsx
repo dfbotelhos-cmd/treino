@@ -11,7 +11,7 @@ export function OnboardingScreen() {
     <AuthShell title="Vamos montar seu plano">
       <OnboardingFlow
         storageKey={draftKey(uid)}
-        skipLabel="Pular — manter o treino e a dieta atuais"
+        skipLabel="Pular — manter o treino atual"
         onDone={finishOnboarding}
         onSkip={async () => {
           await skipOnboarding()

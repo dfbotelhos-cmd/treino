@@ -84,8 +84,8 @@ export function OnboardingFlow({ storageKey, initial, skipLabel, onDone, onSkip 
     return (
       <div className="space-y-4">
         <BotBubble>
-          Oi! Vou fazer umas perguntas rápidas (uns 3 minutos) sobre você, seu treino e o que você come. Com elas eu
-          monto uma ficha de treino e um cardápio para você.
+          Oi! Vou fazer umas perguntas rápidas (uns 2 minutos) sobre você e o seu treino. Com elas eu monto uma ficha
+          de treino para você.
         </BotBubble>
         <BotBubble>Pode responder sem internet. Dá para mudar tudo depois em Ajustes.</BotBubble>
         <Button variant="primary" className="w-full" onClick={() => setStep(resume(draft))}>

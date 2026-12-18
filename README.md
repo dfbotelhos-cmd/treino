@@ -1,8 +1,10 @@
-# Treino — Hipertrofia
+# Vortex Progression
 
-App (PWA) para programar, executar e acompanhar treinos de hipertrofia. Funciona 100% offline: os dados ficam no celular (IndexedDB) e, com conta, também numa cópia na nuvem (Firebase).
+App (PWA) para montar, executar e acompanhar treinos de musculação e ver a sua evolução: cargas, repetições e peso, em gráficos. Funciona 100% offline: os dados ficam no celular (IndexedDB) e, com conta, também numa cópia na nuvem (Firebase).
 
-Dados iniciais (seed) vêm de dois documentos pessoais, `docs/treino-hipertrofia-v1.md` e `docs/dieta-ganho-massa-v1.md`. Eles têm dados pessoais e ficam só no computador (`docs/` está no `.gitignore`); o que o app usa já está em `src/db/seed/`.
+O nome antigo era "Treino". O endereço do site (`…/treino/`), o nome do banco de dados no celular e o formato do backup continuam com o nome antigo, para o app instalado e os dados de quem já usa continuarem funcionando.
+
+Dados iniciais (seed) vêm de um documento pessoal, `docs/treino-hipertrofia-v1.md`. Ele tem dados pessoais e fica só no computador (`docs/` está no `.gitignore`); o que o app usa já está em `src/db/seed/`.
 
 ## Como rodar
 
@@ -96,13 +98,12 @@ Enquanto `src/cloud/config.ts` tiver `firebaseConfig = null`, as contas ficam de
 
 ## Perguntas iniciais e plano montado
 
-Depois de criar a conta e aceitar a privacidade, um bot faz cerca de 20 perguntas e monta uma ficha de treino e um cardápio. Funciona sem internet: são perguntas e regras fixas no app, sem IA (a IA fica só no chat de ajuda). Dá para **Pular** e manter o treino e a dieta atuais, e para **Refazer perguntas** depois em Ajustes.
+Depois de criar a conta e aceitar a privacidade, um bot faz 13 perguntas e monta uma ficha de treino. Funciona sem internet: são perguntas e regras fixas no app, sem IA. Dá para **Pular** e manter o treino atual, e para **Refazer perguntas** depois em Ajustes.
 
 - **Perguntas:**
-  - idade, sexo, altura, peso, objetivo e peso-meta;
-  - experiência, dias e tempo por treino, horário;
-  - equipamentos, dores ou lesões, exercícios favoritos e evitados, cargas atuais;
-  - estilo de alimentação, alergias e intolerâncias, alimentos que não come e que mais gosta, refeições por dia.
+  - idade, altura, peso, objetivo e peso-meta (a altura só serve para a meta de quem quer perder peso ficar numa faixa saudável);
+  - experiência, dias e tempo por treino;
+  - equipamentos, dores ou lesões, exercícios favoritos e evitados, cargas atuais.
 - **Respostas conferidas:**
   - idade a partir de 13 anos;
   - peso-meta na direção do objetivo e nunca abaixo do IMC 18,5;
@@ -112,82 +113,24 @@ Depois de criar a conta e aceitar a privacidade, um bot faz cerca de 20 pergunta
   - a divisão sai dos dias: 2–3 dias corpo todo, 4 superior/inferior, 5 Push/Pull/Pernas + Superior/Inferior, 6 Push/Pull/Pernas 2×;
   - 10 a 18 séries por músculo grande por semana, conforme a experiência;
   - compostos primeiro, só com o equipamento disponível;
-  - tempo por treino em faixas: até 45 min, 46–60, 61–75 e 76–90 (a resposta guarda o fim da faixa: 45, 60, 75 ou 90);
-  - a faixa é a meta, em todos os níveis: cada treino fica dentro dela ("até 45" fica entre 31 e 45);
-  - com tempo sobrando, primeiro sobe o descanso dos isoladores dos músculos maiores para 2 min (como no doc), depois sobem as séries de 10 em 10%, mantendo a proporção entre os músculos;
-  - com tempo faltando, corta séries e exercícios até caber, e avisa o que ficou abaixo;
-  - se os exercícios acabam (pouco equipamento ou dor), os descansos sobem de 30 em 30 s, até 3 min nos compostos e 2:30 nos isoladores;
-  - avisa quando um treino ainda assim não chega ao começo da faixa;
-  - as fichas são gravadas uma vez, no fim das perguntas: atualizar o app não muda nada nelas. Quando o montador melhora (`WORKOUT_VERSION` em `src/lib/plan/workoutVersion.ts`), Fichas e Hoje mostram "Fichas novas com o tempo certo", que monta as fichas de novo com as respostas salvas (só fichas e semana; dieta, peso e histórico ficam). "Agora não" não pergunta de novo;
+  - tempo por treino em faixas: até 45 min, 46–60, 61–75 e 76–90, e cada treino fica dentro da faixa;
   - tira os exercícios que forçam a articulação com dor e manda procurar médico ou fisioterapeuta;
   - usa só os exercícios da biblioteca do doc;
   - a carga informada vira a sugestão do primeiro treino.
-- **Calorias:**
-  - Mifflin-St Jeor + atividade leve + o gasto do treino;
-  - +10% para quem tem menos de 18 anos, porque ainda está crescendo;
-  - ganhar: +300 kcal. Perder: −15%, no máximo −500 kcal, e só −10% para menores de 18.
-- **Macros:**
-  - proteína: 2 g por kg;
-  - gordura: ~27% das calorias;
-  - carboidrato: o resto.
-- **Cardápio:**
-  - montado com 42 alimentos da **tabela TACO** (4ª ed., NEPA/UNICAMP), conferidos um a um em tabelatacoonline.com.br;
-  - porções com limites realistas;
-  - pré e pós-treino conforme o horário;
-  - trocas equivalentes.
-- **Alergias:**
-  - nenhum alimento com elas entra no cardápio;
-  - na Dieta, aparecem em vermelho com ⚠;
-  - o "Posso comer?" passa a conferir alergias e alimentos que a pessoa não come.
-- **Menores de 18:** sem déficit agressivo, sem suplementos, e com o aviso para validar com nutricionista ou médico.
-- **Usar o plano** troca as fichas, a semana e a dieta, e grava o peso de hoje e a meta de peso. O histórico de treinos continua. As respostas vão para a conta; o cardápio e as metas também entram no backup.
+- **Meta de peso:** ganhar ~0,25 kg por semana; perder ~0,5 kg por semana (0,25 kg para menores de 18).
+- **Usar o plano** troca as fichas e a semana, e grava o peso de hoje e a meta de peso. O histórico de treinos continua.
 
-## Tour e chat de ajuda
+## Tour e ajuda
 
-- **Tour:** logo depois das perguntas iniciais (respondidas ou puladas), o assistente apresenta cada aba: Hoje, Fichas, Progresso, Dieta, Ajustes e Ajuda. A aba da vez fica destacada na barra de baixo. Aparece uma vez por conta (dá para pular) e pode ser visto de novo na tela **Ajuda**.
-- **Ajuda:** o **?** no alto das telas abre o chat. Ele responde sobre o app e tira dúvidas de treino e dieta usando a IA Claude (modelo Opus 5.5).
-  - Precisa de conta e de internet. O resto do app continua funcionando sem.
-  - Contas de e-mail confirmam o endereço uma vez (link por e-mail); contas Google já vêm confirmadas.
-  - Limite de 20 mensagens por pessoa por dia (zera à meia-noite de Brasília).
-  - A resposta aparece aos poucos, o que ajuda com internet lenta. Dá para **Parar** e começar uma **Nova conversa**.
-  - O assistente recebe a pergunta, as últimas mensagens da conversa e um resumo do plano (idade, peso, metas, fichas, alergias). Nunca o nome nem o e-mail.
-  - A conversa fica só no aparelho e é apagada ao sair da conta ou apagar a conta.
-- **Segurança:** o assistente segue regras para quem pode ser menor de idade: não indica anabolizantes, remédios, dietas extremas nem suplementos para menores de 18, manda procurar médico em caso de dor ou mal-estar e indica o CVV (188) se a pessoa falar em se machucar.
-
-### Como o chat funciona por dentro
-
-```
-celular (app) ──login do Firebase──▶ servidor na Cloudflare (worker/) ──chave secreta──▶ Claude (Anthropic)
-```
-
-- O app é um site estático, então **a chave da Anthropic nunca pode ficar nele**: quem chama o Claude é um servidor pequeno (Cloudflare Worker, pasta `worker/`), onde a chave fica guardada como segredo.
-- O servidor confere o login de cada pedido (assinatura do Google), exige o e-mail confirmado, conta as mensagens do dia e só então chama o Claude.
-- Se uma checagem de segurança da Anthropic recusar uma pergunta por engano, ela tenta de novo no modelo que recomenda (`fallbacks: "default"`).
-- As instruções fixas do assistente ficam em cache na Anthropic, o que deixa cada mensagem mais barata e rápida.
-- Custo com o Opus 5.5: cerca de US$ 0,02 a 0,03 por mensagem. O Haiku 5.5 sai uns 40× mais barato.
-
-### Ligar o chat (uma vez)
-
-Enquanto `assistantUrl` for `null` em `src/cloud/config.ts`, a tela Ajuda mostra só o tour e avisa que o chat ainda não foi ligado.
-
-1. **Conta na Anthropic:** os termos exigem 18 anos, então quem cria é o pai, a mãe ou o responsável.
-   - Em <https://console.anthropic.com>, crie a conta e compre créditos (ex.: US$ 5) **com a recarga automática desligada**. Assim o gasto nunca passa do que foi comprado.
-   - Crie uma chave de API com o nome `treino-assistente`. Ela só vai ser colada no passo 5.
-2. **Conta na Cloudflare** (plano grátis): <https://dash.cloudflare.com/sign-up>. Se os termos pedirem 18 anos, também fica com o responsável.
-3. No terminal, dentro da pasta do projeto: `cd worker` e depois `npx wrangler login`. Abre o navegador para autorizar.
-4. `npx wrangler kv namespace create LIMITS`. Copie o `id` que aparece para o lugar de `COLE_AQUI_O_ID_DO_KV` em [`worker/wrangler.toml`](worker/wrangler.toml).
-5. `npx wrangler secret put ANTHROPIC_API_KEY` e cole a chave quando pedir (ela não aparece na tela).
-6. `npm run deploy`. No fim aparece o endereço, algo como `https://treino-assistente.<nome>.workers.dev`. Abrindo esse endereço no navegador deve aparecer "Assistente do Treino no ar."
-7. Coloque esse endereço em `assistantUrl` (`src/cloud/config.ts`) e dê `git push`.
-
-Para trocar o modelo (`claude-haiku-5-5`) ou o limite diário, mude `MODEL` ou `DAILY_LIMIT` em `worker/wrangler.toml` e rode `npm run deploy` de novo dentro de `worker/`. O app não precisa de atualização.
+- **Tour:** logo depois das perguntas iniciais (respondidas ou puladas), o assistente apresenta cada aba: Hoje, Fichas, Progresso, Ajustes e Ajuda. A aba da vez fica destacada na barra de baixo. Aparece uma vez por conta (dá para pular) e pode ser visto de novo na tela **Ajuda**.
+- **Ajuda:** o **?** no alto das telas abre respostas rápidas sobre o app. Tudo funciona sem internet.
 
 ## Backup
 
 Sem conta, os dados existem só no celular. Com conta, eles também ficam na nuvem, e o backup vira uma cópia extra. Em **Ajustes → Dados**:
 
-- **Salvar backup (JSON):** um arquivo com tudo (treinos, fichas, exercícios, pesagens, dieta e ajustes). No celular abre a tela de compartilhar: mande para o Google Drive, para o e-mail ou salve em Arquivos. No computador, o arquivo é baixado.
-- **Restaurar backup…:** escolha o arquivo. O app mostra o que tem nele e pede confirmação, porque **substitui todos os dados do aparelho**. Se o arquivo não for um backup válido, nada muda.
+- **Salvar backup (JSON):** um arquivo com tudo (treinos, fichas, exercícios, pesagens e ajustes). No celular abre a tela de compartilhar: mande para o Google Drive, para o e-mail ou salve em Arquivos. No computador, o arquivo é baixado.
+- **Restaurar backup…:** escolha o arquivo. O app mostra o que tem nele e pede confirmação, porque **substitui todos os dados do aparelho**. Se o arquivo não for um backup válido, nada muda. Backups antigos (de antes do Vortex Progression) continuam abrindo.
 - **Trocar de celular:** no antigo, "Salvar backup" → no novo, abrir o app → Ajustes → Dados → "Restaurar backup…".
 - O app lembra de fazer backup a cada 2 semanas (em Ajustes e na tela Hoje, depois do treino).
 - **CSV:** "Séries" (uma linha por série feita) e "Pesagens" (com a média de 4 semanas), com `;` entre colunas e vírgula decimal para abrir direto no Excel ou no Planilhas Google. Servem para ver os dados, não para restaurar.
@@ -196,15 +139,14 @@ Sem conta, os dados existem só no celular. Com conta, eles também ficam na nuv
 
 ```
 src/
-  app/          rotas, layout, barra inferior, aviso de atualização
+  app/          rotas, layout, barra inferior, atualizações do app
   lib/          regras de negócio puras + testes (tempo, progressão, 1RM, deload, volume,
-                sequência, peso corporal, dieta/vitamina C, backup, CSV, datas, tour, chat);
-                plan/: gerador de treino, calorias, tabela TACO e cardápio
-  db/           Dexie (schema versionado), seed dos docs, hooks, fila de envio para a nuvem
+                sequência, peso corporal, backup, CSV, datas, tour);
+                plan/: gerador de treino e meta de peso
+  db/           Dexie (schema versionado), seed do doc, hooks, fila de envio para a nuvem
   cloud/        contas e sincronização (Firebase carregado só quando precisa)
   features/     telas: auth (login, privacidade), onboarding (perguntas iniciais), tour,
-                help (chat de ajuda), today, templates, progress, diet, settings
-worker/         servidor do chat de ajuda (Cloudflare Worker): login, limite diário, Claude
+                help (ajuda), today, templates, progress, settings
   components/   componentes de UI reutilizáveis
   types/        modelo de dados
 ```
@@ -212,6 +154,17 @@ worker/         servidor do chat de ajuda (Cloudflare Worker): login, limite di�
 Migrações: o schema do Dexie é versionado em `src/db/db.ts`. Nunca editar uma versão existente; criar `version(n + 1)` com `upgrade()` para migrar sem apagar o histórico.
 
 ## CHANGELOG
+
+### Vortex Progression — Fase 1: nome novo, sem dieta e sem chat
+- **Nome:** o app passa a se chamar **Vortex Progression**. Na tela inicial do celular aparece "Vortex", porque o Android corta nomes com mais de umas 12 letras.
+- **Logo novo:** um redemoinho azul (ciano, azul e roxo nas pontas), em `public/icon.svg`. Os ícones do app saem dele com `npm run icons`.
+- **Sem dieta:** saem a aba Dieta, o cardápio, as calorias, as trocas e o "Posso comer?". O endereço antigo da Dieta abre a Hoje.
+- **Perguntas iniciais:** saem as de dieta, sexo (só servia para as calorias) e horário do treino. Agora são 13 perguntas.
+- **Dados antigos de dieta:** não são apagados. Ficam guardados no aparelho e na nuvem, só não aparecem mais. Apagar a conta continua apagando tudo. Backups antigos continuam abrindo.
+- **Sem chat de IA:** a Ajuda agora tem o tour e respostas rápidas sobre o app. O chat nunca foi ligado; o servidor dele (`worker/`) saiu do projeto.
+- **Privacidade:** o texto não fala mais de dieta, alergias nem IA. Como o app agora guarda menos, ninguém precisa aceitar de novo.
+- Continuam com o nome antigo, para nada quebrar: o endereço do site (`…/treino/`), o banco de dados no celular e o formato do backup.
+- Testes: 333 → 267 (saíram os da dieta e do chat).
 
 ### Correção — a versão nova entra sozinha
 - Antes, a versão nova ficava esperando um toque em "Atualizar" na versão antiga, e o celular podia ficar preso numa versão velha.

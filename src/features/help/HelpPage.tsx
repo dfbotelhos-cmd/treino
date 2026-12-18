@@ -1,21 +1,34 @@
-import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { Button } from '../../components/ui/Button'
 import { PageHeader } from '../../components/ui/PageHeader'
-import { useAccount } from '../../cloud/accountFlow'
-import { assistantUrl } from '../../cloud/config'
 import { TOUR_STEPS } from '../../lib/tour'
-import { useOnline } from '../../platform/useOnline'
 import { startTour } from '../tour/tourStore'
-import { ChatView } from './ChatView'
-import { VerifyEmail } from './VerifyEmail'
 
-/** The "?" of every screen: the tour again, and the help chat (needs an account and internet). */
+const ANSWERS: { q: string; a: string }[] = [
+  {
+    q: 'Como funciona um treino?',
+    a: 'Na Hoje, toque em Iniciar treino. O app mostra um exercício por vez: anote a carga e as repetições de cada série e toque em Série feita. O descanso conta sozinho.',
+  },
+  {
+    q: 'Onde vejo minha evolução?',
+    a: 'Em Progresso: os treinos que você fez, a carga de cada exercício ao longo do tempo, as séries por músculo e o seu peso.',
+  },
+  {
+    q: 'Funciona sem internet?',
+    a: 'Sim, tudo. Com conta, o que você anotar vai para a nuvem quando a internet voltar.',
+  },
+  {
+    q: 'Como não perco meus dados?',
+    a: 'Com conta, tudo já fica salvo na nuvem. Sem conta, salve um backup em Ajustes → Dados.',
+  },
+]
+
+/** The "?" of every screen: the tour again, and quick answers about the app. Works offline. */
 export default function HelpPage() {
   const navigate = useNavigate()
   return (
     <>
-      <PageHeader title="Ajuda" subtitle="Tire dúvidas sobre o app, o treino e a dieta." help={false} />
+      <PageHeader title="Ajuda" subtitle="Tire dúvidas sobre o app." help={false} />
       <Button
         className="mb-5 w-full"
         onClick={() => {
@@ -25,31 +38,16 @@ export default function HelpPage() {
       >
         Ver o tour do app de novo
       </Button>
-      <Chat />
+      <ul className="space-y-2">
+        {ANSWERS.map(({ q, a }) => (
+          <li key={q} className="rounded-2xl bg-zinc-900">
+            <details>
+              <summary className="flex min-h-12 cursor-pointer items-center px-4 py-3 font-semibold">{q}</summary>
+              <p className="px-4 pb-4 text-zinc-300">{a}</p>
+            </details>
+          </li>
+        ))}
+      </ul>
     </>
-  )
-}
-
-function Chat() {
-  const uid = useAccount((s) => s.uid)
-  const user = useAccount((s) => s.user)
-  const online = useOnline()
-
-  if (!uid) return <Notice>O chat de ajuda precisa de uma conta. Ele aparece aqui quando você entrar numa conta.</Notice>
-  if (!assistantUrl) {
-    return <Notice>O chat de ajuda ainda não foi ligado. Enquanto isso, o tour mostra cada parte do app.</Notice>
-  }
-  if (!user) {
-    return <Notice>{online ? 'Conectando à sua conta…' : 'Sem internet: o chat volta quando a conexão voltar.'}</Notice>
-  }
-  if (!user.emailVerified) return <VerifyEmail email={user.email} />
-  return <ChatView key={uid} uid={uid} url={assistantUrl} online={online} email={user.email} />
-}
-
-function Notice({ children }: { children: ReactNode }) {
-  return (
-    <p role="status" className="rounded-2xl bg-zinc-900 p-4 text-zinc-300">
-      {children}
-    </p>
   )
 }

@@ -34,7 +34,7 @@ export function SettingsPage() {
 
       <Section title="Seu plano">
         <p className="mb-3 text-sm text-zinc-400">
-          Responda de novo às perguntas iniciais para montar outra ficha e outro cardápio. Os treinos que você já fez
+          Responda de novo às perguntas iniciais para montar outra ficha. Os treinos que você já fez
           continuam no histórico.
         </p>
         <Link
@@ -103,33 +103,6 @@ export function SettingsPage() {
           value={settings.loadIncrements}
           onChange={(loadIncrements) => void updateSettings({ loadIncrements })}
         />
-      </Section>
-
-      <Section title="Metas da dieta">
-        <div className="grid grid-cols-2 gap-3">
-          <NumberStepper
-            label="Calorias (kcal)"
-            value={settings.dietTargets.kcal}
-            step={50}
-            min={1200}
-            max={5000}
-            onChange={(kcal) => void updateSettings({ dietTargets: { ...settings.dietTargets, kcal } })}
-          />
-          <NumberStepper
-            label="Proteína (g)"
-            value={settings.dietTargets.proteinG}
-            step={5}
-            min={50}
-            max={300}
-            onChange={(proteinG) => void updateSettings({ dietTargets: { ...settings.dietTargets, proteinG } })}
-          />
-        </div>
-        <p className="mt-2 text-sm text-zinc-400">
-          {settings.dietPlan
-            ? `Do plano montado pelas perguntas: ~${settings.dietPlan.kcal.toLocaleString('pt-BR')} kcal e ~${settings.dietPlan.proteinG} g.`
-            : 'Do seu plano de dieta: ~3.000 kcal e ~160 g.'}{' '}
-          Mude só com orientação de nutricionista.
-        </p>
       </Section>
 
       <Section title="Dados" id="dados">

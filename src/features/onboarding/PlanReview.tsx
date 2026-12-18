@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react'
 import { Button } from '../../components/ui/Button'
 import { MUSCLE_LABELS, WEEKDAY_SHORT } from '../../lib/labels'
-import { weeklyPaceKg } from '../../lib/plan/energy'
+import { weeklyPaceKg } from '../../lib/plan/weightGoal'
 import type { GeneratedPlan } from '../../lib/plan/buildPlan'
-import { ALLERGEN_LABELS } from '../../lib/plan/foods'
 import { estimateTemplateSeconds, formatMinutes } from '../../lib/time'
 import type { Exercise, MuscleGroup } from '../../types/domain'
 import type { OnboardingAnswers } from '../../types/plan'
@@ -26,7 +25,7 @@ const monthYear = (iso: string) =>
 /** The plan built from the answers, before it replaces anything. */
 export function PlanReview({ answers, plan, library, busy, skipLabel, onUse, onEdit, onSkip }: Props) {
   const names = new Map(library.map((e) => [e.id, e.name]))
-  const { workout, energy, diet } = plan
+  const { workout } = plan
   const pace = String(weeklyPaceKg(answers.goal, answers.age)).replace('.', ',')
 
   return (
@@ -88,65 +87,9 @@ export function PlanReview({ answers, plan, library, busy, skipLabel, onUse, onE
         </p>
       </Card>
 
-      <Card title="Dieta">
-        <dl className="mb-3 grid grid-cols-4 gap-2 text-center">
-          <Stat label="kcal" value={energy.kcal.toLocaleString('pt-BR')} />
-          <Stat label="proteína" value={`${energy.proteinG} g`} />
-          <Stat label="carbo" value={`${energy.carbsG} g`} />
-          <Stat label="gordura" value={`${energy.fatG} g`} />
-        </dl>
-        <details className="mb-3 rounded-xl bg-zinc-800">
-          <summary className="min-h-12 cursor-pointer px-3 py-3 text-sm">De onde vêm os números</summary>
-          <table className="w-full px-3 text-sm">
-            <tbody>
-              {energy.lines.map((l) => (
-                <tr key={l.label} className="border-t border-zinc-700">
-                  <th scope="row" className="px-3 py-1.5 text-left font-normal text-zinc-300">
-                    {l.label}
-                    <span className="block text-xs text-zinc-400">{l.how}</span>
-                  </th>
-                  <td className="px-3 text-right tabular-nums">{l.kcal > 0 && l.label !== 'Metabolismo basal' && l.label !== 'Gasto estimado' ? '+' : ''}{l.kcal.toLocaleString('pt-BR')}</td>
-                </tr>
-              ))}
-              <tr className="border-t border-zinc-700 font-semibold">
-                <th scope="row" className="px-3 py-1.5 text-left">Meta diária</th>
-                <td className="px-3 text-right tabular-nums">{energy.kcal.toLocaleString('pt-BR')}</td>
-              </tr>
-            </tbody>
-          </table>
-        </details>
-        {diet.allergies.length > 0 && (
-          <ul className="mb-3 flex flex-wrap gap-1.5" aria-label="Alergias">
-            {diet.allergies.map((a) => (
-              <li key={a} className="rounded-lg bg-danger/15 px-2 py-1 text-sm font-medium text-danger">
-                ⚠ Sem {ALLERGEN_LABELS[a].toLowerCase()}
-              </li>
-            ))}
-          </ul>
-        )}
-        <ul className="space-y-2">
-          {diet.meals.map((m) => (
-            <li key={m.id} className="rounded-xl bg-zinc-800 p-3">
-              <p className="text-sm text-zinc-400">{m.time}</p>
-              <p className="font-semibold">{m.name}</p>
-              <p className="mt-1 text-sm text-zinc-300">{m.items.map((i) => i.text).join(' + ')}</p>
-              <p className="mt-1 text-sm">
-                <strong>{m.kcal.toLocaleString('pt-BR')} kcal</strong>
-                <span className="text-zinc-400"> · {m.proteinG} g de proteína</span>
-              </p>
-            </li>
-          ))}
-        </ul>
-        <ul className="mt-3 space-y-1 text-sm text-zinc-400">
-          {diet.notes.map((n) => (
-            <li key={n}>{n}</li>
-          ))}
-        </ul>
-      </Card>
-
       <div className="space-y-2 pb-4">
         <p className="text-sm text-zinc-400">
-          Usar o plano troca suas fichas, o plano da semana e a dieta. Os treinos que você já fez continuam no histórico.
+          Usar o plano troca suas fichas e o plano da semana. Os treinos que você já fez continuam no histórico.
         </p>
         <Button variant="primary" className="w-full" disabled={busy} onClick={onUse}>
           Usar este plano
@@ -168,14 +111,5 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
       <h2 className="mb-2 text-lg font-semibold">{title}</h2>
       {children}
     </section>
-  )
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-xl bg-zinc-800 px-1 py-2">
-      <dd className="font-bold tabular-nums">{value}</dd>
-      <dt className="text-xs text-zinc-400">{label}</dt>
-    </div>
   )
 }

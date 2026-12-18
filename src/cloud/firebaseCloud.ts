@@ -8,7 +8,6 @@ import {
   onAuthStateChanged,
   reauthenticateWithCredential,
   reauthenticateWithPopup,
-  sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
@@ -63,16 +62,6 @@ export function createFirebaseCloud(): CloudApi {
     reauthGoogle: async () => void (await reauthenticateWithPopup(currentUser(auth), google())),
     deleteCurrentUser: () => deleteUser(currentUser(auth)),
     remote: (uid) => firestoreRemote(fs, uid),
-    idToken: () => currentUser(auth).getIdToken(),
-    sendVerificationEmail: () => sendEmailVerification(currentUser(auth)),
-    reloadUser: async () => {
-      const user = auth.currentUser
-      if (!user) return null
-      await user.reload()
-      // A new token carries the confirmed e-mail to the chat server.
-      await user.getIdToken(true)
-      return toCloudUser(user)
-    },
   }
 }
 

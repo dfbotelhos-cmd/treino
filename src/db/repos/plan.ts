@@ -21,13 +21,13 @@ async function markOnboarding(patch: Partial<Profile>): Promise<void> {
   await db.profile.put({ ...current, ...patch })
 }
 
-/** "Pular": keeps the current workouts and diet; the questions stay available in Ajustes. */
+/** "Pular": keeps the current workouts; the questions stay available in Ajustes. */
 export async function skipOnboarding(now = Date.now()): Promise<void> {
   await db.transaction('rw', db.profile, () => markOnboarding({ onboarding: { status: 'skipped', at: now } }))
 }
 
 /**
- * Uses the plan: replaces the templates and the week, sets the diet targets, the menu and the weight goal,
+ * Uses the plan: replaces the templates and the week, sets the weight goal,
  * and records today's weight. Past sessions keep their own copy of the template, so history is untouched.
  */
 export async function applyPlan(answers: OnboardingAnswers, plan: GeneratedPlan, now = new Date()): Promise<void> {
@@ -40,10 +40,7 @@ export async function applyPlan(answers: OnboardingAnswers, plan: GeneratedPlan,
     if (settings) {
       await db.settings.put({
         ...settings,
-        heightCm: answers.heightCm,
-        dietTargets: { kcal: plan.energy.kcal, proteinG: plan.energy.proteinG },
         bodyWeightGoal: { startDate: today, startKg: answers.weightKg, targetDate: plan.targetDate, targetKg: answers.targetKg },
-        dietPlan: plan.diet,
       })
     }
     await db.bodyWeights.put({ date: today, kg: answers.weightKg })
@@ -53,7 +50,7 @@ export async function applyPlan(answers: OnboardingAnswers, plan: GeneratedPlan,
 
 /**
  * New fichas from the saved answers with the current builder: replaces the templates and the week only.
- * Diet, weight goal and history stay. Returns false when there are no saved answers.
+ * Weight goal and history stay. Returns false when there are no saved answers.
  */
 export async function rebuildWorkout(): Promise<boolean> {
   return db.transaction('rw', [db.templates, db.weekPlan, db.profile, db.exercises], async () => {

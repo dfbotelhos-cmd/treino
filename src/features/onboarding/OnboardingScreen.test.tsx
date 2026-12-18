@@ -33,7 +33,6 @@ describe('first questions bot', () => {
     render(<AppGate />)
     await click(user, 'Começar')()
     await typeNumber(user, '16')
-    await click(user, 'Masculino')()
     await typeNumber(user, '168')
     await typeNumber(user, '57')
     await click(user, 'Ganhar massa muscular')()
@@ -47,7 +46,6 @@ describe('first questions bot', () => {
     for (const day of ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']) await click(user, day)()
     await click(user, 'Continuar (6 dias)')()
     await click(user, '61–75 min')()
-    await click(user, 'Manhã')()
     await click(user, 'Academia completa')()
     await click(user, 'Continuar')()
     await click(user, 'Nenhuma')() // pains
@@ -55,20 +53,9 @@ describe('first questions bot', () => {
     await click(user, 'Nenhum em especial')() // avoid
     await user.type(await screen.findByRole('textbox', { name: 'Supino reto em kg' }), '40')
     await click(user, 'Continuar')()
-    await click(user, 'Como de tudo')()
-
-    const peanut = await screen.findByRole('button', { name: /Amendoim/ })
-    await user.click(peanut)
-    expect(peanut).toHaveAttribute('aria-pressed', 'true')
-    expect(peanut).toHaveClass('text-danger')
-    await click(user, 'Continuar')()
-    await click(user, 'Nenhum')() // foods not eaten
-    await click(user, 'Nenhum')() // liked foods
-    await click(user, '6 refeições')()
 
     expect(await screen.findByRole('heading', { name: 'Treino · Push / Pull / Pernas (2×)' })).toBeInTheDocument()
-    expect(screen.getByRole('list', { name: 'Alergias' })).toHaveTextContent('Sem amendoim')
-    expect(screen.getByText(/Você tem menos de 18 anos/)).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Dieta' })).not.toBeInTheDocument()
 
     // Change one answer: straight back to the plan.
     await click(user, 'Mudar respostas')()
@@ -82,9 +69,6 @@ describe('first questions bot', () => {
     expect(templates.some((t) => t.id === 'push')).toBe(false)
     const bench = templates.flatMap((t) => t.items).find((i) => i.exerciseId === 'supino-reto')
     expect(bench?.startKg).toBe(40)
-    const settings = await db.settings.get('app')
-    expect(settings?.dietPlan?.allergies).toEqual(['peanut'])
-    expect(settings?.dietPlan?.meals).toHaveLength(6)
     expect((await db.bodyWeights.get(toIsoDate(new Date())))?.kg).toBe(58)
     expect((await db.profile.get('me'))?.onboarding?.status).toBe('done')
     expect(localStorage.getItem('treino.onboardingDraft.local')).toBeNull()
@@ -96,20 +80,20 @@ describe('first questions bot', () => {
     const view = render(<AppGate />)
     await click(user, 'Começar')()
     await typeNumber(user, '30')
-    await click(user, 'Feminino')()
+    await typeNumber(user, '170')
     view.unmount()
 
     render(<AppGate />)
-    expect(await screen.findByText('Qual a sua altura?')).toBeInTheDocument()
-    expect(screen.getByText('3 de 20')).toBeInTheDocument()
+    expect(await screen.findByText('E o seu peso hoje?')).toBeInTheDocument()
+    expect(screen.getByText('3 de 13')).toBeInTheDocument()
     await click(user, 'Voltar')()
-    expect(await screen.findByText('Sexo biológico?')).toBeInTheDocument()
+    expect(await screen.findByText('Qual a sua altura?')).toBeInTheDocument()
   })
 
   it('skipping keeps the current workouts and opens the app', async () => {
     const user = userEvent.setup()
     render(<AppGate />)
-    await click(user, 'Pular — manter o treino e a dieta atuais')()
+    await click(user, 'Pular — manter o treino atual')()
     await nav()
     expect(await db.templates.get('push')).toBeDefined()
     await waitFor(async () => expect((await db.profile.get('me'))?.onboarding?.status).toBe('skipped'))
@@ -131,12 +115,12 @@ describe('first questions bot', () => {
   it('"Refazer perguntas" with saved answers opens the list, to change one and see the new plan', async () => {
     const user = userEvent.setup()
     useAccount.setState({ screen: { kind: 'local' } })
-    await db.profile.put({ id: 'me', onboarding: { status: 'done', at: 1 }, answers: sampleAnswers({ mealsPerDay: 4 }) })
+    await db.profile.put({ id: 'me', onboarding: { status: 'done', at: 1 }, answers: sampleAnswers({ experience: 'beginner' }) })
     window.location.hash = '#/perguntas'
     render(<AppGate />)
     expect(await screen.findByText('Toque numa resposta para mudar.')).toBeInTheDocument()
-    await click(user, 'Mudar resposta: 4 refeições')()
-    await click(user, '5 refeições')()
+    await click(user, 'Mudar resposta: Menos de 6 meses')()
+    await click(user, '6 meses a 2 anos')()
     expect(await screen.findByRole('heading', { name: /^Treino · / })).toBeInTheDocument()
   })
 })

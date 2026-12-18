@@ -10,6 +10,6 @@ describe('tour', () => {
   })
 
   it('covers every tab of the bottom bar, then help', () => {
-    expect(TOUR_STEPS.map((s) => s.path)).toEqual(['/', '/fichas', '/progresso', '/dieta', '/ajustes', '/ajuda'])
+    expect(TOUR_STEPS.map((s) => s.path)).toEqual(['/', '/fichas', '/progresso', '/ajustes', '/ajuda'])
   })
 })

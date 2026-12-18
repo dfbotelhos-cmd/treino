@@ -6,7 +6,6 @@ import { LOCAL_META_PREFIX, readAllData, replaceAllData } from '../db/repos/back
 export interface LegacySummary {
   sessions: number
   bodyWeights: number
-  dietDays: number
 }
 
 /** In the account's database: what this account chose ('imported' | 'skipped'). */
@@ -37,16 +36,15 @@ export async function legacyOffer(account: AppDB): Promise<LegacySummary | null>
     const s = {
       sessions: await finishedCount(legacy),
       bodyWeights: await legacy.bodyWeights.count(),
-      dietDays: await legacy.dietLogs.count(),
     }
-    return s.sessions + s.bodyWeights + s.dietDays > 0 ? s : null
+    return s.sessions + s.bodyWeights > 0 ? s : null
   })
   if (!summary) return null
   const own = (await finishedCount(account)) + (await account.bodyWeights.count())
   return own === 0 ? summary : null
 }
 
-/** Copies everything (workouts, templates, weigh-ins, diet, settings) into the account; it then goes to the cloud. */
+/** Copies everything (workouts, templates, weigh-ins, settings) into the account; it then goes to the cloud. */
 export async function importLegacy(account: AppDB, uid: string): Promise<void> {
   await withLegacy(async (legacy) => {
     await replaceAllData(await readAllData(legacy), account)
