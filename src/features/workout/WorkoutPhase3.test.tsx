@@ -6,7 +6,7 @@ import { routes } from '../../app/routes'
 import { db } from '../../db/db'
 import { useWorkoutStore } from '../../store/workoutStore'
 import { createSession, finishSession, jumpToExercise, logSet } from '../../lib/session'
-import { increasedLoad } from '../../lib/progression'
+import { addSampleWorkout } from '../../test/sampleWorkout'
 
 const DAY = 86_400_000
 
@@ -33,22 +33,25 @@ async function firstPushExercise() {
 beforeEach(async () => {
   await db.delete()
   await db.open()
+  await addSampleWorkout(db)
   useWorkoutStore.setState({ session: null, loaded: false })
   vi.spyOn(window, 'confirm').mockReturnValue(true)
 })
 
-describe('double progression in gym mode', () => {
-  it('top of the range last time → "subir carga" with the reason, and the new load pre-filled', async () => {
-    const { push, increment } = await firstPushExercise()
+describe('last time in gym mode', () => {
+  it('shows what was done last time and pre-fills it; no target or advice', async () => {
+    const { push } = await firstPushExercise()
     const top = push.items[0]?.repMax ?? 12
     await finishedPush(Date.now() - 3 * DAY, 20, top)
     await useWorkoutStore.getState().start('push')
     renderAt('/treino')
 
-    const next = increasedLoad(20, increment)
-    expect(await screen.findByText('↑ Subir carga')).toBeInTheDocument()
-    expect(screen.getByText(/suba para/)).toHaveTextContent(`${next.toLocaleString('pt-BR')} kg`)
-    expect(screen.getByLabelText('Carga')).toHaveValue(next.toLocaleString('pt-BR'))
+    expect(await screen.findByText(`3×${top} com 20 kg`)).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Última vez' })).toHaveTextContent(`3×${top} com 20 kg`)
+    expect(screen.queryByText(/Meta de hoje/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Subir carga/)).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Carga')).toHaveValue('20')
+    expect(screen.getByLabelText('Reps')).toHaveValue(String(top))
   })
 })
 
@@ -99,30 +102,6 @@ describe('changes during the workout saved in the template', () => {
   })
 })
 
-describe('deload', () => {
-  it('after 6 weeks Hoje offers the deload; applying it halves the sets of the next workout', async () => {
-    await finishedPush(Date.now() - 7 * 7 * DAY, 20, 10)
-    renderAt('/')
-
-    expect(await screen.findByText(/hora do deload/)).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Aplicar deload nesta semana' }))
-    expect(await screen.findByText('Semana de deload ativa')).toBeInTheDocument()
-
-    await useWorkoutStore.getState().start('push')
-    const session = useWorkoutStore.getState().session
-    expect(session?.isDeload).toBe(true)
-    expect(session?.entries[0]?.sets).toHaveLength(2)
-  })
-
-  it('cancelling the deload goes back to the normal workout', async () => {
-    await finishedPush(Date.now() - 7 * 7 * DAY, 20, 10)
-    renderAt('/')
-    await userEvent.click(await screen.findByRole('button', { name: 'Aplicar deload nesta semana' }))
-    await userEvent.click(await screen.findByRole('button', { name: 'Cancelar deload' }))
-    expect(await screen.findByText(/hora do deload/)).toBeInTheDocument()
-  })
-})
-
 describe('Ajustes', () => {
   it('accent color applies at once and is saved', async () => {
     renderAt('/ajustes')
@@ -131,14 +110,10 @@ describe('Ajustes', () => {
     await waitFor(async () => expect((await db.settings.get('app'))?.accent).toBe('violeta'))
   })
 
-  it('load increments and deload weeks are editable', async () => {
+  it('load increments are editable; no deload section any more', async () => {
     renderAt('/ajustes')
     await userEvent.selectOptions(await screen.findByLabelText(/Halter/), '2.5')
-    await userEvent.click(screen.getByRole('button', { name: 'Aumentar Deload a cada (semanas)' }))
-    await waitFor(async () => {
-      const s = await db.settings.get('app')
-      expect(s?.loadIncrements.dumbbell).toBe(2.5)
-      expect(s?.deloadEveryWeeks).toBe(7)
-    })
+    expect(screen.queryByText(/Deload/)).not.toBeInTheDocument()
+    await waitFor(async () => expect((await db.settings.get('app'))?.loadIncrements.dumbbell).toBe(2.5))
   })
 })

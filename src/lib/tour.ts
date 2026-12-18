@@ -12,12 +12,12 @@ export const TOUR_STEPS: readonly TourStep[] = [
   {
     path: '/',
     title: 'Hoje',
-    text: 'Aqui aparece o treino do dia e o tempo estimado. Na academia, toque em Iniciar treino: o app mostra um exercício por vez, sugere a carga, conta o descanso e guarda cada série.',
+    text: 'Aqui aparece o treino do dia. Na academia, toque em Iniciar treino: o app mostra um exercício por vez e o que você fez na última vez. Você anota a carga e as repetições, e ele conta o descanso.',
   },
   {
     path: '/fichas',
     title: 'Fichas',
-    text: 'Suas fichas e a semana: escolha a ficha de cada dia, mude exercícios, séries e repetições ou crie uma ficha nova. Na Biblioteca estão todos os exercícios.',
+    text: 'Aqui você monta o seu treino: as fichas, os exercícios de cada uma, as séries e as repetições, e a ficha de cada dia da semana. Na Biblioteca estão todos os exercícios.',
   },
   {
     path: '/progresso',

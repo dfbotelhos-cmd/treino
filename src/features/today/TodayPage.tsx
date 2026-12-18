@@ -2,15 +2,14 @@ import { useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { PageHeader } from '../../components/ui/PageHeader'
-import { RebuildWorkoutCard } from '../templates/RebuildWorkoutCard'
-import { useDeloadStatus, useExerciseMap, useFinishedToday, useTemplateForDay, useTemplates } from '../../db/hooks'
+import { useExerciseMap, useFinishedToday, useTemplateForDay, useTemplates } from '../../db/hooks'
 import { WEEKDAY_LABELS } from '../../lib/labels'
 import { findActiveSession, useWorkoutStore } from '../../store/workoutStore'
-import { DeloadCard } from '../deload/DeloadCard'
 import { BackupReminder } from '../settings/BackupReminder'
 import { useAccount } from '../../cloud/accountFlow'
 import { TemplateItemList } from '../templates/TemplateItemList'
 import { TimeBadge } from '../templates/TimeBadge'
+import { BuildWorkoutCard } from '../templates/BuildWorkoutCard'
 
 export function TodayPage() {
   const day = new Date().getDay()
@@ -18,7 +17,6 @@ export function TodayPage() {
   const templates = useTemplates()
   const exercises = useExerciseMap()
   const finishedToday = useFinishedToday()
-  const deload = useDeloadStatus()
   const active = useLiveQuery(async () => (await findActiveSession()) ?? null)
   const start = useWorkoutStore((s) => s.start)
   const navigate = useNavigate()
@@ -43,7 +41,7 @@ export function TodayPage() {
   return (
     <>
       <PageHeader
-        title={template?.name ?? 'Descanso'}
+        title={templates.length === 0 ? 'Hoje' : (template?.name ?? 'Descanso')}
         subtitle={`${weekday}${template ? ` · ${template.items.length} exercícios` : ''}`}
       />
 
@@ -59,10 +57,9 @@ export function TodayPage() {
       {/* Right after training, not before: the reminder never stands between you and the workout. */}
       {finishedToday.length > 0 && !inCloud && <BackupReminder />}
 
-      <RebuildWorkoutCard />
-      {deload && <DeloadCard status={deload} />}
-
-      {template ? (
+      {templates.length === 0 ? (
+        <BuildWorkoutCard />
+      ) : template ? (
         <>
           <div className="mb-4 flex items-center justify-between gap-3">
             <TimeBadge template={template} />
@@ -81,28 +78,33 @@ export function TodayPage() {
           >
             Iniciar treino
           </button>
+          {!template.items.length && (
+            <p className="-mt-2 mb-4 text-sm text-zinc-400">Esta ficha ainda não tem exercícios: toque em Editar ficha.</p>
+          )}
         </>
       ) : (
         <p className="mb-4 text-lg text-zinc-300">Dia de descanso. Músculo cresce na recuperação. 😴</p>
       )}
 
-      <label className="mb-4 flex items-center gap-3">
-        <span className="shrink-0 text-sm text-zinc-400">Treinar outra ficha</span>
-        <select
-          value={pickedId ?? ''}
-          onChange={(e) => setPickedId(e.target.value || null)}
-          className="min-h-12 flex-1 rounded-xl bg-zinc-800 px-3 text-base"
-        >
-          <option value="">{planned ? `${planned.name} (do dia)` : 'Descanso (do dia)'}</option>
-          {templates
-            .filter((t) => t.id !== planned?.id)
-            .map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
-        </select>
-      </label>
+      {templates.length > 0 && (
+        <label className="mb-4 flex items-center gap-3">
+          <span className="shrink-0 text-sm text-zinc-400">Treinar outra ficha</span>
+          <select
+            value={pickedId ?? ''}
+            onChange={(e) => setPickedId(e.target.value || null)}
+            className="min-h-12 flex-1 rounded-xl bg-zinc-800 px-3 text-base"
+          >
+            <option value="">{planned ? `${planned.name} (do dia)` : 'Descanso (do dia)'}</option>
+            {templates
+              .filter((t) => t.id !== planned?.id)
+              .map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
+          </select>
+        </label>
+      )}
 
       {template && <TemplateItemList items={template.items} exercises={exercises} />}
 

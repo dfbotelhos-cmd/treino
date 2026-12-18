@@ -59,7 +59,6 @@ export interface WorkoutTemplate {
   id: string
   name: string
   order: number
-  timeLimitMin?: number
   items: TemplateItem[]
 }
 
@@ -115,19 +114,14 @@ export type LoadIncrements = Record<Equipment, number>
 export interface Settings {
   id: 'app'
   loadIncrements: LoadIncrements
-  deloadEveryWeeks: number
   soundEnabled: boolean
   vibrationEnabled: boolean
   bodyWeightGoal: { startDate: string; startKg: number; targetDate: string; targetKg: number }
-  /** Monday (YYYY-MM-DD) of the week the last deload was applied, if any. */
-  lastDeloadWeekStart?: string
-  /** Value before the last "apply deload", so it can be cancelled. */
-  previousDeloadWeekStart?: string
   /** Highlight color of the interface. */
   accent?: AccentName
 }
 
-export const ACCENT_NAMES = ['lima', 'violeta', 'ciano', 'laranja'] as const
+export const ACCENT_NAMES = ['azul', 'lima', 'violeta', 'ciano', 'laranja'] as const
 export type AccentName = (typeof ACCENT_NAMES)[number]
 
 export interface MetaEntry {
@@ -141,13 +135,11 @@ export interface Profile {
   /** When the privacy terms were accepted (ms), and which version of the text. */
   consentAt?: number
   consentVersion?: number
-  /** First questions: answered (plan built) or skipped. Absent = not asked yet. */
+  /** First questions: answered or skipped. Absent = not asked yet. */
   onboarding?: { status: 'done' | 'skipped'; at: number }
   answers?: OnboardingAnswers
   /** Tour of the tabs after the first questions: seen to the end or skipped. Absent = not shown yet. */
   tour?: { status: 'done' | 'skipped'; at: number }
-  /** Builder version of the fichas from the first questions (or the one offered and declined). Absent = 1. */
-  workoutVersion?: number
 }
 
 /** A local change waiting to go to the cloud. Written in the same transaction as the change itself. */

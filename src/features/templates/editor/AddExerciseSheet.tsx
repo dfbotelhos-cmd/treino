@@ -1,57 +1,40 @@
 import { useState } from 'react'
 import { Sheet } from '../../../components/ui/Sheet'
 import { Button } from '../../../components/ui/Button'
-import { TextField } from '../../../components/ui/TextField'
 import { ExerciseBrowser } from '../../library/ExerciseBrowser'
 import { newItemFor } from '../../../lib/templateOps'
-import { formatRest } from '../../../lib/format'
 import type { Exercise, TemplateItem } from '../../../types/domain'
 
 interface Props {
   exercises: Exercise[]
+  /** Exercises already in the ficha (marked in the list). */
+  inFicha: ReadonlySet<string>
   onAdd: (item: TemplateItem) => void
   onClose: () => void
 }
 
-/** Pick an exercise, then say why it is in the template (required) before adding. */
-export function AddExerciseSheet({ exercises, onAdd, onClose }: Props) {
-  const [picked, setPicked] = useState<Exercise | null>(null)
-  const [why, setWhy] = useState('')
+/** Tap to add (several in a row); séries, reps and rest come with a usual start and are changed in the ficha. */
+export function AddExerciseSheet({ exercises, inFicha, onAdd, onClose }: Props) {
+  const [added, setAdded] = useState<string[]>([])
 
-  if (!picked) {
-    return (
-      <Sheet title="Adicionar exercício" onClose={onClose}>
-        <ExerciseBrowser exercises={exercises} onSelect={setPicked} />
-      </Sheet>
-    )
-  }
-
-  const preview = newItemFor(picked, why)
   return (
-    <Sheet title={picked.name} onClose={onClose}>
-      <p className="mb-4 text-zinc-300">
-        Começa com {preview.sets}×{preview.repMin}–{preview.repMax} e {formatRest(preview.restSec)} de descanso (
-        {picked.isCompound ? 'composto' : 'isolador'}). Você ajusta depois.
+    <Sheet title="Adicionar exercícios" onClose={onClose}>
+      <p role="status" className="mb-3 min-h-6 text-sm text-zinc-300">
+        {added.length
+          ? `✓ ${added.at(-1)} adicionado${added.length > 1 ? ` (${added.length} agora)` : ''}`
+          : 'Toque nos exercícios para colocar na ficha.'}
       </p>
-      <TextField
-        label="Por quê esse exercício está aqui?"
-        value={why}
-        onChange={setWhy}
-        multiline
-        required
-        placeholder="Ex.: ombro lateral = ombros largos"
+      <ExerciseBrowser
+        exercises={exercises}
+        marked={inFicha}
+        onSelect={(e) => {
+          onAdd(newItemFor(e))
+          setAdded((a) => [...a, e.name])
+        }}
       />
-      <div className="mt-4 flex gap-2">
-        <Button className="flex-1" onClick={() => setPicked(null)}>
-          Voltar
-        </Button>
-        <Button
-          variant="primary"
-          className="flex-1"
-          disabled={!why.trim()}
-          onClick={() => onAdd(newItemFor(picked, why.trim()))}
-        >
-          Adicionar
+      <div className="sticky bottom-0 -mx-4 mt-3 bg-zinc-950 px-4 py-2">
+        <Button variant="primary" className="w-full" onClick={onClose}>
+          {added.length ? `Pronto (${added.length})` : 'Voltar para a ficha'}
         </Button>
       </div>
     </Sheet>

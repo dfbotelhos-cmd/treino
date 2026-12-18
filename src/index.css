@@ -17,12 +17,17 @@
   --color-zinc-900: #141924;
   --color-zinc-950: #0a0d14;
 
-  --color-accent: #c3f53c;
-  --color-accent-strong: #a6dc1e;
+  /* Azul, the color of the Vortex logo (the default). */
+  --color-accent: #38d0f5;
+  --color-accent-strong: #0ea5e9;
   --color-danger: #fb7185;
   --color-warn: #fbbf24;
 }
 
+[data-accent='lima'] {
+  --color-accent: #c3f53c;
+  --color-accent-strong: #a6dc1e;
+}
 [data-accent='violeta'] {
   --color-accent: #a78bfa;
   --color-accent-strong: #8b6cf3;

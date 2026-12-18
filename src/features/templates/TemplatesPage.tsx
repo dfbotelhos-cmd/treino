@@ -3,7 +3,7 @@ import { PageHeader } from '../../components/ui/PageHeader'
 import { Button } from '../../components/ui/Button'
 import { useTemplates, useWeekPlan } from '../../db/hooks'
 import { createTemplate } from '../../db/repos/templates'
-import { RebuildWorkoutCard } from './RebuildWorkoutCard'
+import { BuildWorkoutCard } from './BuildWorkoutCard'
 import { TemplateCard } from './TemplateCard'
 import { WeekEditor } from './WeekEditor'
 
@@ -21,10 +21,8 @@ export function TemplatesPage() {
 
   return (
     <>
-      <PageHeader title="Fichas" subtitle={`${templates.length} fichas`} />
-      <RebuildWorkoutCard />
-
-      <WeekEditor week={week} templates={templates} />
+      <PageHeader title="Fichas" subtitle={`${templates.length} ${templates.length === 1 ? 'ficha' : 'fichas'}`} />
+      {templates.length === 0 ? <BuildWorkoutCard /> : <WeekEditor week={week} templates={templates} />}
 
       <div className="mb-3 flex gap-2">
         <Button variant="primary" className="flex-1" onClick={() => void onCreate()}>
@@ -43,6 +41,15 @@ export function TemplatesPage() {
           <TemplateCard key={t.id} template={t} isFirst={index === 0} isLast={index === templates.length - 1} />
         ))}
       </ul>
+
+      {templates.length > 0 && (
+        <Link
+          to="/fichas/montar"
+          className="mt-6 mb-2 flex min-h-12 items-center justify-center rounded-xl border border-zinc-800 font-medium text-zinc-300 active:bg-zinc-900"
+        >
+          Montar o treino do zero
+        </Link>
+      )}
     </>
   )
 }

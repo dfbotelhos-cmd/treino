@@ -1,8 +1,7 @@
 import { useExerciseSessions } from '../../db/hooks'
 import { lastPerformance } from '../../lib/performance'
-import { exerciseHistory, suggestProgression } from '../../lib/progression'
 import type { Exercise, SessionEntry, Settings, TemplateItem } from '../../types/domain'
-import { GoalCard } from './GoalCard'
+import { LastTimeCard } from './LastTimeCard'
 import { SetChips } from './SetChips'
 import { SetForm } from './SetForm'
 
@@ -27,13 +26,8 @@ export function ExerciseView(props: Props) {
   const sessions = useExerciseSessions(entry.exerciseId)
   const step = exercise ? settings.loadIncrements[exercise.equipment] : 2.5
   const last = sessions ? (lastPerformance(sessions, entry.exerciseId) ?? null) : undefined
-  const suggestion = sessions
-    ? suggestProgression(exerciseHistory(sessions, entry.exerciseId), item, step, {
-        deload: props.isDeload,
-        // The informed load belongs to the planned exercise, not to a substitute.
-        startKg: entry.exerciseId === item.exerciseId ? item.startKg : undefined,
-      })
-    : undefined
+  // Never done: the load told in the old first questions, if any (only for the planned exercise, not a substitute).
+  const firstKg = !last && entry.exerciseId === item.exerciseId ? (item.startKg ?? null) : null
   const started = entry.sets.some(Boolean)
 
   return (
@@ -49,18 +43,18 @@ export function ExerciseView(props: Props) {
         {item.lastSetToFailure && !props.isDeload && setIndex === entry.sets.length - 1 ? ' (pode ir à falha)' : ''}
       </p>
 
-      <GoalCard last={last} suggestion={suggestion} item={{ ...item, sets: entry.sets.length }} />
+      <LastTimeCard last={last} />
 
       <SetChips sets={entry.sets} current={setIndex} onSelect={props.onSelectSet} />
 
-      {suggestion && last !== undefined && (
+      {last !== undefined && (
         <SetForm
           key={`${entry.templateItemId}-${entry.exerciseId}-${setIndex}`}
           entry={entry}
           setIndex={setIndex}
           item={item}
           last={last}
-          targetWeightKg={suggestion.weightKg}
+          targetWeightKg={firstKg}
           weightStep={step}
           onConfirm={props.onConfirm}
         />
@@ -86,10 +80,10 @@ export function ExerciseView(props: Props) {
       {entry.note && <p className="mt-2 rounded-xl bg-zinc-900 p-3 text-zinc-300">{entry.note}</p>}
 
       <details className="mt-3 rounded-xl bg-zinc-900 px-3 open:pb-3">
-        <summary className="cursor-pointer py-3 font-medium">Técnica e por quê</summary>
+        <summary className="cursor-pointer py-3 font-medium">Técnica</summary>
         <p className="mt-2 text-zinc-300">{exercise?.techniqueNotes}</p>
         {item.notes && <p className="mt-2 text-zinc-300">{item.notes}</p>}
-        <p className="mt-2 text-zinc-400">Por quê: {item.why}</p>
+        {item.why && <p className="mt-2 text-zinc-400">Por quê: {item.why}</p>}
       </details>
     </article>
   )

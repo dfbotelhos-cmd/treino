@@ -7,6 +7,7 @@ import { db } from '../../db/db'
 import { seedExercises } from '../../db/seed/exercises'
 import { at, session } from '../../lib/testSessions'
 import { saveFile } from './saveFile'
+import { addSampleWorkout } from '../../test/sampleWorkout'
 
 vi.mock('./saveFile', () => ({ saveFile: vi.fn(async () => true) }))
 const saved = vi.mocked(saveFile)
@@ -17,6 +18,7 @@ function renderAt(path: string) {
 
 const exId = seedExercises[0]!.id
 
+/** A new browser: a new account has no fichas until a backup (or the person) brings them. */
 async function freshBrowser() {
   await db.delete()
   await db.open()
@@ -25,6 +27,7 @@ async function freshBrowser() {
 beforeEach(async () => {
   saved.mockClear()
   await freshBrowser()
+  await addSampleWorkout(db)
 })
 
 describe('Ajustes → Dados', () => {
@@ -32,7 +35,7 @@ describe('Ajustes → Dados', () => {
     await db.sessions.add(session('s1', at(2026, 11, 3), { [exId]: [[20, 10], [20, 9]] }))
     await db.sessions.add(session('s2', at(2026, 12, 8), { [exId]: [[22.5, 8]] }))
     await db.bodyWeights.bulkAdd([{ date: '2026-12-01', kg: 57.3 }, { date: '2026-12-08', kg: 57.6 }])
-    await db.settings.update('app', { accent: 'violeta', deloadEveryWeeks: 8 })
+    await db.settings.update('app', { accent: 'violeta', soundEnabled: false })
     await db.templates.update('push', { name: 'Push editado' })
 
     const firstBrowser = renderAt('/ajustes')
@@ -63,7 +66,7 @@ describe('Ajustes → Dados', () => {
     expect((await db.sessions.get('s2'))?.entries[0]?.sets[0]).toMatchObject({ weightKg: 22.5, reps: 8 })
     expect(await db.bodyWeights.toArray()).toEqual([{ date: '2026-12-01', kg: 57.3 }, { date: '2026-12-08', kg: 57.6 }])
     expect((await db.templates.get('push'))?.name).toBe('Push editado')
-    expect(await db.settings.get('app')).toMatchObject({ accent: 'violeta', deloadEveryWeeks: 8 })
+    expect(await db.settings.get('app')).toMatchObject({ accent: 'violeta', soundEnabled: false })
     expect(document.documentElement.dataset.accent).toBe('violeta')
     // The restored phone does not nag right away: the file says when it was made.
     expect(await screen.findByText(/Último backup: hoje/)).toBeInTheDocument()

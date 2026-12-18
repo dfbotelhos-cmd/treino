@@ -36,13 +36,9 @@ export function ItemCard(props: Props) {
       >
         <span className="block text-lg font-semibold">{name}</span>
         <span className="block text-zinc-300">
-          {item.sets}×{item.repMin}–{item.repMax} · {restText} · RIR {item.rirMin}–{item.rirMax}
+          {item.sets} séries · {item.repMin}–{item.repMax} reps · {restText}
         </span>
-        {item.why.trim() ? (
-          <span className="mt-1 block text-sm text-zinc-400">{item.why}</span>
-        ) : (
-          <span className="mt-1 block text-sm text-danger">Falta o "por quê"</span>
-        )}
+        {!expanded && <span className="mt-1 block text-sm text-zinc-500">Toque para mudar</span>}
       </button>
 
       {expanded && (

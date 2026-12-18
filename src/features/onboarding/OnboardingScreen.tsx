@@ -8,10 +8,10 @@ import { OnboardingFlow } from './OnboardingFlow'
 export function OnboardingScreen() {
   const uid = useAccount((s) => s.uid)
   return (
-    <AuthShell title="Vamos montar seu plano">
+    <AuthShell title="Vamos começar">
       <OnboardingFlow
         storageKey={draftKey(uid)}
-        skipLabel="Pular — manter o treino atual"
+        skipLabel="Pular por agora"
         onDone={finishOnboarding}
         onSkip={async () => {
           await skipOnboarding()

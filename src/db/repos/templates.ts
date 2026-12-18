@@ -1,5 +1,6 @@
 import { db } from '../db'
 import { newId } from '../../lib/ids'
+import { cleanNames, weekInTurns } from '../../lib/builder'
 import type { TemplateItem, WorkoutTemplate } from '../../types/domain'
 
 async function nextOrder(): Promise<number> {
@@ -89,4 +90,21 @@ export async function updateTemplateItem(
 
 export async function setWeekDay(day: number, templateId: string | null): Promise<void> {
   await db.weekPlan.put({ day, templateId })
+}
+
+/**
+ * "Monte seu treino": empty fichas with these names, in turns over the training days.
+ * replace = the current fichas leave the list (past workouts keep their own copy, so history stays).
+ * Returns the new ids in order.
+ */
+export async function createFichas(names: readonly string[], trainingDays: readonly number[], replace: boolean): Promise<string[]> {
+  return db.transaction('rw', db.templates, db.weekPlan, async () => {
+    if (replace) await db.templates.clear()
+    const first = replace ? 0 : await nextOrder()
+    const templates = cleanNames(names).map((name, i) => ({ id: newId(), name, order: first + i, items: [] }))
+    await db.templates.bulkAdd(templates)
+    const ids = templates.map((t) => t.id)
+    await db.weekPlan.bulkPut(weekInTurns(trainingDays, ids))
+    return ids
+  })
 }

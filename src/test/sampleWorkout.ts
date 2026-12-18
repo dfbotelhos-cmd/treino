@@ -1,8 +1,9 @@
-import type { TemplateItem, WeekDayPlan, WorkoutTemplate } from '../../types/domain'
-import { seedExercises } from './exercises'
+import type { AppDB } from '../db/db'
+import type { TemplateItem, WeekDayPlan, WorkoutTemplate } from '../types/domain'
+import { seedExercises } from '../db/seed/exercises'
 
 /*
- * Templates seeded from docs/treino-hipertrofia-v1.md.
+ * Sample fichas for tests, from docs/treino-hipertrofia-v1.md (new accounts start with none: people build their own).
  * Rest ranges in the doc ("2–3 min", "60–90 s", "45–60 s") use the upper value.
  * RIR 1–2 everywhere; isolation exercises may take the last set to failure (doc, "Regras gerais").
  */
@@ -90,16 +91,16 @@ const legsB = buildItems('legs-b', [
   { ex: 'elevacao-lateral-cabo', sets: 3, reps: [12, 20], rest: 60, why: '2º estímulo semanal de ombro lateral.' },
 ])
 
-export const seedTemplates: WorkoutTemplate[] = [
-  { id: 'push', name: 'Push', order: 0, timeLimitMin: 85, items: push },
-  { id: 'pull', name: 'Pull', order: 1, timeLimitMin: 85, items: pull },
+export const sampleTemplates: WorkoutTemplate[] = [
+  { id: 'push', name: 'Push', order: 0, items: push },
+  { id: 'pull', name: 'Pull', order: 1, items: pull },
   { id: 'legs-a', name: 'Pernas A', order: 2, items: legsA },
   { id: 'legs-b', name: 'Pernas B', order: 3, items: legsB },
   { id: 'upper-b', name: 'Upper B', order: 4, items: upperB },
 ]
 
 /** Mon Push, Tue Pull, Wed Pernas A, Thu Push, Fri Pull, Sat Pernas B, Sun rest. */
-export const seedWeekPlan: WeekDayPlan[] = [
+export const sampleWeekPlan: WeekDayPlan[] = [
   { day: 0, templateId: null },
   { day: 1, templateId: 'push' },
   { day: 2, templateId: 'pull' },
@@ -108,3 +109,9 @@ export const seedWeekPlan: WeekDayPlan[] = [
   { day: 5, templateId: 'pull' },
   { day: 6, templateId: 'legs-b' },
 ]
+
+/** Puts the sample fichas and week into a test database. */
+export async function addSampleWorkout(db: AppDB): Promise<void> {
+  await db.templates.bulkPut(sampleTemplates)
+  await db.weekPlan.bulkPut(sampleWeekPlan)
+}

@@ -1,9 +1,6 @@
-import { EQUIPMENT, type Equipment, type Exercise } from '../../types/domain'
-import { INJURIES, type Experience, type Goal, type Injury, type OnboardingAnswers } from '../../types/plan'
-import { MUSCLE_LABELS, WEEKDAY_SHORT } from '../../lib/labels'
+import type { Experience, Goal, OnboardingAnswers } from '../../types/plan'
+import { WEEKDAY_SHORT } from '../../lib/labels'
 import { minHealthyKg } from '../../lib/plan/weightGoal'
-import { INJURY_BLOCKS } from '../../lib/plan/workout'
-import { SESSION_MINUTES, sessionTimeLabel } from '../../lib/plan/sessionTime'
 
 /* The scripted questions of the first-run bot: text, kind of answer, options and checks. Works offline. */
 
@@ -14,16 +11,12 @@ export interface Option<T> {
 }
 
 type NumberField = 'age' | 'heightCm' | 'weightKg' | 'targetKg'
-type ChoiceField = 'goal' | 'experience' | 'minutesPerWorkout'
-type MultiField = 'equipment' | 'injuries'
+type ChoiceField = 'goal' | 'experience'
 
 export type Question = { id: string; text: (d: Draft) => string; hint?: string; skip?: (d: Draft) => boolean } & (
   | { kind: 'number'; field: NumberField; unit: string; min: number; max: number; decimals: boolean }
-  | { kind: 'choice'; field: ChoiceField; options: Option<string | number>[] }
-  | { kind: 'multi'; field: MultiField; options: Option<string>[]; noneLabel?: string; allLabel?: string }
+  | { kind: 'choice'; field: ChoiceField; options: Option<string>[] }
   | { kind: 'days' }
-  | { kind: 'exercises'; field: 'favoriteExerciseIds' | 'avoidExerciseIds' }
-  | { kind: 'loads' }
 )
 
 export const GOALS: Option<Goal>[] = [
@@ -37,35 +30,28 @@ export const EXPERIENCE: Option<Experience>[] = [
   { value: 'intermediate', label: '6 meses a 2 anos' },
   { value: 'advanced', label: 'Mais de 2 anos' },
 ]
-const MINUTES: Option<number>[] = SESSION_MINUTES.map((m) => ({ value: m, label: sessionTimeLabel(m) }))
-export const EQUIPMENT_OPTIONS: Record<Equipment, string> = {
-  dumbbell: 'Halteres',
-  barbell: 'Barras e anilhas',
-  machine: 'Máquinas',
-  cable: 'Polia (cabos)',
-  plateLoaded: 'Leg press, hack e outros de anilha',
-  bodyweight: 'Paralelas e barra fixa',
-}
-export const INJURY_LABELS: Record<Injury, string> = {
-  shoulder: 'Ombro',
-  elbow: 'Cotovelo',
-  wrist: 'Punho',
-  lowerBack: 'Lombar',
-  knee: 'Joelho',
-}
 
 /** Monday first, as people read a week. */
 export const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]
 export const dayLabel = (d: number) => WEEKDAY_SHORT[d] ?? ''
 
-/** Lifts asked in "cargas atuais" (those people usually know). */
-export const LOAD_LIFTS = ['supino-reto', 'agachamento-livre', 'puxada-alta', 'leg-press-45']
-
 export const QUESTIONS: Question[] = [
   { id: 'age', kind: 'number', field: 'age', unit: 'anos', min: 13, max: 90, decimals: false, text: () => 'Primeiro: quantos anos você tem?' },
-  { id: 'height', kind: 'number', field: 'heightCm', unit: 'cm', min: 120, max: 220, decimals: false, text: () => 'Qual a sua altura?', hint: 'Serve para a meta de peso ficar numa faixa saudável.' },
-  { id: 'weight', kind: 'number', field: 'weightKg', unit: 'kg', min: 30, max: 250, decimals: true, text: () => 'E o seu peso hoje?' },
+  { id: 'weight', kind: 'number', field: 'weightKg', unit: 'kg', min: 30, max: 250, decimals: true, text: () => 'Qual é o seu peso hoje?' },
   { id: 'goal', kind: 'choice', field: 'goal', options: GOALS, text: () => 'Qual é o seu objetivo principal?' },
+  {
+    // Only to keep a weight-loss target in the healthy range (BMI 18.5).
+    id: 'height',
+    kind: 'number',
+    field: 'heightCm',
+    unit: 'cm',
+    min: 120,
+    max: 220,
+    decimals: false,
+    skip: (d) => d.goal !== 'lose',
+    text: () => 'Qual a sua altura?',
+    hint: 'Serve para a sua meta ficar numa faixa saudável.',
+  },
   {
     id: 'target',
     kind: 'number',
@@ -76,35 +62,10 @@ export const QUESTIONS: Question[] = [
     decimals: true,
     skip: (d) => d.goal === 'maintain',
     text: (d) => (d.goal === 'lose' ? 'Até quanto você quer chegar?' : 'Quanto você quer pesar?'),
+    hint: 'Vira a linha da meta no gráfico do seu peso.',
   },
   { id: 'experience', kind: 'choice', field: 'experience', options: EXPERIENCE, text: () => 'Há quanto tempo você faz musculação?' },
-  { id: 'days', kind: 'days', text: () => 'Em quais dias você pode treinar?', hint: 'De 2 a 6 dias.' },
-  { id: 'minutes', kind: 'choice', field: 'minutesPerWorkout', options: MINUTES, text: () => 'Quanto tempo você tem por treino?' },
-  {
-    id: 'equipment',
-    kind: 'multi',
-    field: 'equipment',
-    options: EQUIPMENT.map((e) => ({ value: e, label: EQUIPMENT_OPTIONS[e] })),
-    allLabel: 'Academia completa',
-    text: () => 'O que tem no lugar onde você treina?',
-  },
-  {
-    id: 'injuries',
-    kind: 'multi',
-    field: 'injuries',
-    options: INJURIES.map((i) => ({ value: i, label: INJURY_LABELS[i] })),
-    noneLabel: 'Nenhuma',
-    text: () => 'Sente dor ou tem lesão em algum lugar?',
-  },
-  { id: 'favorites', kind: 'exercises', field: 'favoriteExerciseIds', text: () => 'Tem exercícios que você gosta e quer manter?', hint: 'Opcional.' },
-  { id: 'avoid', kind: 'exercises', field: 'avoidExerciseIds', text: () => 'E algum que você não quer fazer?', hint: 'Opcional.' },
-  {
-    id: 'loads',
-    kind: 'loads',
-    skip: (d) => d.experience === 'none',
-    text: () => 'Sabe suas cargas atuais? Preencha só as que souber.',
-    hint: 'Viram a sugestão de carga do primeiro treino.',
-  },
+  { id: 'days', kind: 'days', text: () => 'Em quais dias você treina?', hint: 'De 2 a 6 dias.' },
 ]
 
 /** Questions that apply to these answers (some depend on earlier ones). */
@@ -119,14 +80,8 @@ export function isAnswered(q: Question, d: Draft): boolean {
       return d[q.field] !== undefined && checkNumber(q, d[q.field] ?? null, d) === null
     case 'choice':
       return d[q.field] !== undefined
-    case 'multi':
-      return d[q.field] !== undefined && (q.field !== 'equipment' || (d.equipment?.length ?? 0) > 0)
     case 'days':
       return d.days !== undefined && checkDays(d.days) === null
-    case 'exercises':
-      return d[q.field] !== undefined
-    case 'loads':
-      return d.loads !== undefined
   }
 }
 
@@ -145,7 +100,7 @@ export function parseNumber(text: string): number | null {
 export function checkNumber(q: Extract<Question, { kind: 'number' }>, value: number | null, d: Draft): string | null {
   if (value === null) return 'Digite só o número.'
   if (!q.decimals && !Number.isInteger(value)) return 'Use um número inteiro.'
-  if (q.field === 'age' && value < q.min) return 'O app monta planos a partir de 13 anos.'
+  if (q.field === 'age' && value < q.min) return 'O app é para quem tem 13 anos ou mais.'
   if (value < q.min || value > q.max) return `Digite um valor entre ${q.min} e ${q.max} ${q.unit}.`
   if (q.field === 'targetKg' && d.weightKg !== undefined) {
     const kg = (n: number) => `${String(n).replace('.', ',')} kg`
@@ -153,7 +108,7 @@ export function checkNumber(q: Extract<Question, { kind: 'number' }>, value: num
     if (d.goal === 'lose' && value >= d.weightKg) return `Para perder gordura, a meta precisa ser menor que o peso de hoje (${kg(d.weightKg)}).`
     const min = d.heightCm ? minHealthyKg(d.heightCm) : 0
     if (d.goal === 'lose' && value < min) return `Esse peso fica abaixo da faixa saudável para a sua altura. O mínimo é ${kg(min)}.`
-    if (Math.abs(value - d.weightKg) > 30) return 'Para um plano só, use uma meta de até 30 kg de diferença. Depois dá para ajustar.'
+    if (Math.abs(value - d.weightKg) > 30) return 'Use uma meta de até 30 kg de diferença. Depois dá para ajustar.'
   }
   return null
 }
@@ -164,39 +119,12 @@ export function checkDays(days: readonly number[]): string | null {
   return null
 }
 
-/** Exercises that can be chosen with the equipment and the pains already answered. */
-export function exerciseChoices(library: readonly Exercise[], d: Draft, field: 'favoriteExerciseIds' | 'avoidExerciseIds') {
-  const blocked = new Set((d.injuries ?? []).flatMap((i) => INJURY_BLOCKS[i]))
-  const other = new Set(field === 'avoidExerciseIds' ? (d.favoriteExerciseIds ?? []) : [])
-  const usable = library.filter((e) => !e.archived && (d.equipment ?? []).includes(e.equipment) && !blocked.has(e.id) && !other.has(e.id))
-  return Object.entries(MUSCLE_LABELS)
-    .map(([muscle, label]) => ({ label, exercises: usable.filter((e) => e.primaryMuscle === muscle) }))
-    .filter((g) => g.exercises.length)
-}
-
-export function loadLifts(library: readonly Exercise[], d: Draft): Exercise[] {
-  const blocked = new Set([...(d.avoidExerciseIds ?? []), ...(d.injuries ?? []).flatMap((i) => INJURY_BLOCKS[i])])
-  return LOAD_LIFTS.map((id) => library.find((e) => e.id === id)).filter(
-    (e): e is Exercise => Boolean(e && (d.equipment ?? []).includes(e.equipment) && !blocked.has(e.id)),
-  )
-}
-
-/** Every answer needed to build the plan, with defaults for the optional ones; null if something is missing. */
+/** Every answer, or null if something is missing. Keeping the weight: the target is today's weight. */
 export function completeAnswers(d: Draft): OnboardingAnswers | null {
-  const { age, heightCm, weightKg, goal, experience, days, minutesPerWorkout, equipment } = d
-  if (
-    age === undefined || heightCm === undefined || weightKg === undefined || !goal || !experience || !days ||
-    !minutesPerWorkout || !equipment?.length
-  ) {
-    return null
-  }
+  const { age, weightKg, goal, experience, days } = d
+  if (age === undefined || weightKg === undefined || !goal || !experience || !days) return null
   const targetKg = goal === 'maintain' ? weightKg : d.targetKg
   if (targetKg === undefined) return null
-  return {
-    age, heightCm, weightKg, goal, targetKg, experience, days, minutesPerWorkout, equipment,
-    injuries: d.injuries ?? [],
-    favoriteExerciseIds: d.favoriteExerciseIds ?? [],
-    avoidExerciseIds: d.avoidExerciseIds ?? [],
-    loads: d.loads ?? {},
-  }
+  if (goal === 'lose' && d.heightCm === undefined) return null
+  return { age, weightKg, goal, targetKg, experience, days, ...(goal === 'lose' ? { heightCm: d.heightCm } : {}) }
 }

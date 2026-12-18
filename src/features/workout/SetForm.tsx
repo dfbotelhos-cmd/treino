@@ -9,14 +9,14 @@ interface Props {
   setIndex: number
   item: TemplateItem
   last: SetLog[] | null
-  /** Today's load from the progression (null = no reference). */
+  /** Load to start from when there is no "last time" (null = none). */
   targetWeightKg: number | null
   weightStep: number
   onConfirm: (values: { weightKg: number; reps: number }) => void
 }
 
 /**
- * Load and reps already filled in (last time / today's working weight): one tap on the big button logs the set.
+ * Load and reps already filled in (today's previous set, else last time): one tap on the big button logs the set.
  * Rendered with a key per set, so values reset when moving to another set.
  */
 export function SetForm({ entry, setIndex, item, last, targetWeightKg, weightStep, onConfirm }: Props) {

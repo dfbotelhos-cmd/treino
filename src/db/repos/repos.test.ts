@@ -2,10 +2,12 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { db } from '../db'
 import { createTemplate, deleteTemplate, duplicateTemplate, moveTemplate } from './templates'
 import { removeExercise, saveExercise } from './exercises'
+import { addSampleWorkout } from '../../test/sampleWorkout'
 
 beforeEach(async () => {
   await db.delete()
   await db.open()
+  await addSampleWorkout(db)
 })
 
 describe('template repo', () => {

@@ -51,7 +51,7 @@ export function SubstituteSheet({ originalId, currentId, exercises, canSaveToTem
             label="Salvar a troca na ficha"
             hint={
               save
-                ? 'Vale também nos próximos treinos. Depois revise o "por quê" em Fichas.'
+                ? 'Vale também nos próximos treinos.'
                 : 'Desligado: só neste treino, a ficha continua igual.'
             }
             checked={save}

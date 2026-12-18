@@ -3,6 +3,7 @@ import { Layout } from './Layout'
 import { TodayPage } from '../features/today/TodayPage'
 import { TemplatesPage } from '../features/templates/TemplatesPage'
 import { TemplateEditorPage } from '../features/templates/TemplateEditorPage'
+import { BuildWorkoutPage } from '../features/templates/builder/BuildWorkoutPage'
 import { LibraryPage } from '../features/library/LibraryPage'
 import { ExerciseEditPage } from '../features/library/ExerciseEditPage'
 import { SettingsPage } from '../features/settings/SettingsPage'
@@ -26,6 +27,7 @@ export const routes: RouteObject[] = [
       { index: true, Component: TodayPage },
       { path: 'treino/resumo/:sessionId', Component: SummaryPage },
       { path: 'fichas', Component: TemplatesPage },
+      { path: 'fichas/montar', Component: BuildWorkoutPage },
       { path: 'fichas/biblioteca', Component: LibraryPage },
       { path: 'fichas/biblioteca/:exerciseId', Component: ExerciseEditPage },
       { path: 'fichas/:templateId', Component: TemplateEditorPage },

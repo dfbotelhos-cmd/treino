@@ -2,13 +2,15 @@ import { ACCENT_NAMES, type AccentName } from '../types/domain'
 
 /** Highlight colors offered in Ajustes. Values live in index.css ([data-accent=…]). */
 export const ACCENTS: { name: AccentName; label: string; swatch: string }[] = [
+  { name: 'azul', label: 'Azul', swatch: '#38d0f5' },
   { name: 'lima', label: 'Lima', swatch: '#c3f53c' },
   { name: 'violeta', label: 'Violeta', swatch: '#a78bfa' },
   { name: 'ciano', label: 'Ciano', swatch: '#5eead4' },
   { name: 'laranja', label: 'Laranja', swatch: '#fdba74' },
 ]
 
-export const DEFAULT_ACCENT: AccentName = 'lima'
+/** The blue of the Vortex logo. People who picked another color keep it. */
+export const DEFAULT_ACCENT: AccentName = 'azul'
 const STORAGE_KEY = 'accent'
 
 function isAccent(value: unknown): value is AccentName {

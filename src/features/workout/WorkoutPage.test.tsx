@@ -6,6 +6,7 @@ import { routes } from '../../app/routes'
 import { db } from '../../db/db'
 import { useWorkoutStore } from '../../store/workoutStore'
 import { createSession, finishSession, logSet } from '../../lib/session'
+import { addSampleWorkout } from '../../test/sampleWorkout'
 
 async function seedHistory() {
   const push = await db.templates.get('push')
@@ -25,6 +26,7 @@ function renderAt(path: string) {
 beforeEach(async () => {
   await db.delete()
   await db.open()
+  await addSampleWorkout(db)
   useWorkoutStore.setState({ session: null, loaded: false })
   vi.spyOn(window, 'confirm').mockReturnValue(true)
 })

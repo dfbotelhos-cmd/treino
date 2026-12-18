@@ -1,9 +1,6 @@
 import { db, type AppDB } from '../db'
 import { toIsoDate } from '../../lib/dates'
-import type { GeneratedPlan } from '../../lib/plan/buildPlan'
-import { generateWorkout } from '../../lib/plan/workout'
-import { WORKOUT_VERSION } from '../../lib/plan/workoutVersion'
-import { inSeedOrder } from '../seed/exercises'
+import { targetDate } from '../../lib/plan/weightGoal'
 import type { OnboardingAnswers } from '../../types/plan'
 import type { Profile } from '../../types/domain'
 
@@ -21,51 +18,27 @@ async function markOnboarding(patch: Partial<Profile>): Promise<void> {
   await db.profile.put({ ...current, ...patch })
 }
 
-/** "Pular": keeps the current workouts; the questions stay available in Ajustes. */
+/** "Pular": nothing is saved; the questions stay available in Ajustes. */
 export async function skipOnboarding(now = Date.now()): Promise<void> {
   await db.transaction('rw', db.profile, () => markOnboarding({ onboarding: { status: 'skipped', at: now } }))
 }
 
 /**
- * Uses the plan: replaces the templates and the week, sets the weight goal,
- * and records today's weight. Past sessions keep their own copy of the template, so history is untouched.
+ * Saves the answers: the weight goal (with a healthy date to reach it) and today's weight.
+ * The fichas and the week are not touched: the person builds them.
  */
-export async function applyPlan(answers: OnboardingAnswers, plan: GeneratedPlan, now = new Date()): Promise<void> {
+export async function saveAnswers(answers: OnboardingAnswers, now = new Date()): Promise<void> {
   const today = toIsoDate(now)
-  await db.transaction('rw', [db.templates, db.weekPlan, db.settings, db.bodyWeights, db.profile], async () => {
-    await db.templates.clear()
-    await db.templates.bulkPut(plan.workout.templates)
-    await db.weekPlan.bulkPut(plan.workout.weekPlan)
+  const date = targetDate(now, answers.weightKg, answers.targetKg, answers.goal, answers.age)
+  await db.transaction('rw', [db.settings, db.bodyWeights, db.profile], async () => {
     const settings = await db.settings.get('app')
     if (settings) {
       await db.settings.put({
         ...settings,
-        bodyWeightGoal: { startDate: today, startKg: answers.weightKg, targetDate: plan.targetDate, targetKg: answers.targetKg },
+        bodyWeightGoal: { startDate: today, startKg: answers.weightKg, targetDate: date, targetKg: answers.targetKg },
       })
     }
     await db.bodyWeights.put({ date: today, kg: answers.weightKg })
-    await markOnboarding({ answers, onboarding: { status: 'done', at: now.getTime() }, workoutVersion: WORKOUT_VERSION })
+    await markOnboarding({ answers, onboarding: { status: 'done', at: now.getTime() } })
   })
-}
-
-/**
- * New fichas from the saved answers with the current builder: replaces the templates and the week only.
- * Weight goal and history stay. Returns false when there are no saved answers.
- */
-export async function rebuildWorkout(): Promise<boolean> {
-  return db.transaction('rw', [db.templates, db.weekPlan, db.profile, db.exercises], async () => {
-    const profile = await db.profile.get('me')
-    if (!profile?.answers) return false
-    const workout = generateWorkout(profile.answers, inSeedOrder(await db.exercises.toArray()))
-    await db.templates.clear()
-    await db.templates.bulkPut(workout.templates)
-    await db.weekPlan.bulkPut(workout.weekPlan)
-    await db.profile.put({ ...profile, workoutVersion: WORKOUT_VERSION })
-    return true
-  })
-}
-
-/** "Agora não": the fichas stay; Ajustes → Refazer perguntas still builds new ones. */
-export async function declineWorkoutRebuild(): Promise<void> {
-  await db.transaction('rw', db.profile, async () => markOnboarding({ workoutVersion: WORKOUT_VERSION }))
 }

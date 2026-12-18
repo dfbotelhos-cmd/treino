@@ -2,16 +2,14 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Button } from '../../components/ui/Button'
 import { db } from '../../db/db'
-import { applyPlan } from '../../db/repos/plan'
-import { inSeedOrder } from '../../db/seed/exercises'
-import { buildPlan } from '../../lib/plan/buildPlan'
+import { saveAnswers } from '../../db/repos/plan'
 import { AnswerInput } from './AnswerInput'
+import { AnswersReview } from './AnswersReview'
 import { answerText } from './answerText'
 import { clearDraft, readDraft, writeDraft } from './draft'
-import { PlanReview } from './PlanReview'
 import { activeQuestions, completeAnswers, firstPending, type Draft } from './questions'
 
-/** intro → one question at a time (a number is its position) → plan; "answers" lists them all to change one. */
+/** intro → one question at a time (a number is its position) → summary; "answers" lists them all to change one. */
 type Step = 'intro' | 'answers' | 'review' | number
 
 interface Props {
@@ -23,53 +21,53 @@ interface Props {
   onSkip: () => void | Promise<void>
 }
 
-/** The first-run bot: scripted questions (works offline), then the plan built from them. */
+/** The first-run bot: scripted questions (works offline), then a summary to save. No workout is built here. */
 export function OnboardingFlow({ storageKey, initial, skipLabel, onDone, onSkip }: Props) {
-  const library = useLiveQuery(async () => inSeedOrder(await db.exercises.toArray()), [])
+  const templateCount = useLiveQuery(() => db.templates.count(), [])
   const [stored] = useState(() => readDraft(storageKey))
   const [draft, setDraft] = useState<Draft>(() => stored ?? initial ?? {})
-  // In progress → where it stopped; saved answers (Refazer perguntas) → the list, to change some; else the greeting.
+  // In progress → where it stopped; saved answers (Refazer perguntas) → question 1, with them filled in; else the greeting.
   const [step, setStep] = useState<Step>(() => {
     if (stored && Object.keys(stored).length) return resume(stored)
-    if (initial && firstPending(initial) === -1) return 'answers'
-    return initial ? resume(initial) : 'intro'
+    return initial ? 0 : 'intro'
   })
+  // Changing one answer from the list goes back to the summary; otherwise the questions go in order.
+  const [editingOne, setEditingOne] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const currentRef = useRef<HTMLDivElement>(null)
 
   const questions = activeQuestions(draft)
   const answers = useMemo(() => completeAnswers(draft), [draft])
-  const plan = useMemo(
-    () => (step === 'review' && answers && library ? buildPlan(answers, library, new Date()) : null),
-    [step, answers, library],
-  )
 
-  const loaded = library !== undefined
+  const loaded = templateCount !== undefined
   useEffect(() => {
     // Keeps the question being answered in view as the chat grows (missing in test DOMs).
     currentRef.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' })
   }, [step, loaded])
 
-  if (!library) return <p className="text-zinc-400">Carregando…</p>
+  if (templateCount === undefined) return <p className="text-zinc-400">Carregando…</p>
 
   function answer(patch: Draft) {
     const next = { ...draft, ...patch }
     setDraft(next)
     writeDraft(storageKey, next)
-    setStep(resume(next))
+    const current = typeof step === 'number' ? questions[step]?.id : undefined
+    const nextQuestions = activeQuestions(next)
+    const after = nextQuestions.findIndex((q) => q.id === current) + 1
+    setStep(!editingOne && after > 0 && after < nextQuestions.length ? after : resume(next))
   }
 
-  async function use() {
-    if (!answers || !plan) return
+  async function save() {
+    if (!answers) return
     setBusy(true)
     setError(null)
     try {
-      await applyPlan(answers, plan)
+      await saveAnswers(answers)
       clearDraft(storageKey)
       onDone()
     } catch {
-      setError('Não foi possível salvar o plano. Tente de novo.')
+      setError('Não foi possível salvar as respostas. Tente de novo.')
       setBusy(false)
     }
   }
@@ -84,11 +82,18 @@ export function OnboardingFlow({ storageKey, initial, skipLabel, onDone, onSkip 
     return (
       <div className="space-y-4">
         <BotBubble>
-          Oi! Vou fazer umas perguntas rápidas (uns 2 minutos) sobre você e o seu treino. Com elas eu monto uma ficha
-          de treino para você.
+          Oi! Vou fazer umas perguntas rápidas (1 minuto) sobre você e o seu treino. Depois você monta as suas fichas do
+          seu jeito.
         </BotBubble>
         <BotBubble>Pode responder sem internet. Dá para mudar tudo depois em Ajustes.</BotBubble>
-        <Button variant="primary" className="w-full" onClick={() => setStep(resume(draft))}>
+        <Button
+          variant="primary"
+          className="w-full"
+          onClick={() => {
+            setEditingOne(false)
+            setStep(resume(draft))
+          }}
+        >
           Começar
         </Button>
         <Button variant="ghost" className="w-full text-sm" disabled={busy} onClick={() => void skip()}>
@@ -98,18 +103,17 @@ export function OnboardingFlow({ storageKey, initial, skipLabel, onDone, onSkip 
     )
   }
 
-  if (step === 'review' && answers && plan) {
+  if (step === 'review' && answers) {
     return (
       <div>
-        <BotBubble>Pronto! Este é o plano que montei com as suas respostas.</BotBubble>
+        <BotBubble>Pronto! Confira as suas respostas.</BotBubble>
         <div className="mt-4">
-          <PlanReview
+          <AnswersReview
             answers={answers}
-            plan={plan}
-            library={library}
+            hasTemplates={templateCount > 0}
             busy={busy}
             skipLabel={skipLabel}
-            onUse={() => void use()}
+            onSave={() => void save()}
             onEdit={() => setStep('answers')}
             onSkip={() => void skip()}
           />
@@ -137,11 +141,14 @@ export function OnboardingFlow({ storageKey, initial, skipLabel, onDone, onSkip 
             <div className="flex justify-end">
               <button
                 type="button"
-                onClick={() => setStep(i)}
+                onClick={() => {
+                  setEditingOne(step === 'answers')
+                  setStep(i)
+                }}
                 className="min-h-12 max-w-[85%] rounded-2xl rounded-br-md bg-accent/20 px-4 py-2 text-right"
-                aria-label={`Mudar resposta: ${answerText(q, draft, library)}`}
+                aria-label={`Mudar resposta: ${answerText(q, draft)}`}
               >
-                {answerText(q, draft, library)}
+                {answerText(q, draft)}
               </button>
             </div>
           </li>
@@ -154,7 +161,7 @@ export function OnboardingFlow({ storageKey, initial, skipLabel, onDone, onSkip 
               {question.text(draft)}
               {question.hint && <span className="mt-1 block text-sm text-zinc-400">{question.hint}</span>}
             </BotBubble>
-            <AnswerInput key={question.id} question={question} draft={draft} library={library} onAnswer={answer} />
+            <AnswerInput key={question.id} question={question} draft={draft} onAnswer={answer} />
             <Button variant="ghost" className="w-full text-sm" onClick={() => setStep(index === 0 ? 'intro' : index - 1)}>
               Voltar
             </Button>
@@ -163,7 +170,7 @@ export function OnboardingFlow({ storageKey, initial, skipLabel, onDone, onSkip 
           <>
             <BotBubble>Toque numa resposta para mudar.</BotBubble>
             <Button variant="primary" className="w-full" onClick={() => setStep(resume(draft))}>
-              Ver o plano
+              Ver o resumo
             </Button>
             <Button variant="ghost" className="w-full text-sm" disabled={busy} onClick={() => void skip()}>
               {skipLabel}

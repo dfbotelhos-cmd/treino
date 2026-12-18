@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { seedExercises } from '../db/seed/exercises'
-import { seedTemplates, seedWeekPlan } from '../db/seed/templates'
+import { sampleTemplates, sampleWeekPlan } from '../test/sampleWorkout'
 import { defaultSettings } from '../db/seed/settings'
 import {
   backupFileName,
@@ -15,8 +15,8 @@ import { at, session } from './testSessions'
 function data(extra: Partial<BackupData> = {}): BackupData {
   return {
     exercises: seedExercises,
-    templates: seedTemplates,
-    weekPlan: seedWeekPlan,
+    templates: sampleTemplates,
+    weekPlan: sampleWeekPlan,
     sessions: [session('a', at(2026, 12, 1), { x: [[20, 10]] }), session('b', at(2026, 12, 8), { x: [[22, 10]] })],
     bodyWeights: [{ date: '2026-12-08', kg: 57.6 }],
     settings: [defaultSettings],
@@ -70,7 +70,7 @@ describe('backup file', () => {
       finishedSessions: 2,
       firstAt: at(2026, 12, 1),
       lastAt: at(2026, 12, 8),
-      templates: seedTemplates.length,
+      templates: sampleTemplates.length,
       bodyWeights: 1,
     })
     expect(backupSummary(data({ sessions: [] })).firstAt).toBeUndefined()

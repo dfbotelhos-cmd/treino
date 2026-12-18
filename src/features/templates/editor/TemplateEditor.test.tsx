@@ -2,12 +2,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { TemplateEditor } from './TemplateEditor'
-import { seedTemplates } from '../../../db/seed/templates'
+import { sampleTemplates } from '../../../test/sampleWorkout'
 import { seedExercises } from '../../../db/seed/exercises'
 import { db } from '../../../db/db'
 
 const exercises = new Map(seedExercises.map((e) => [e.id, e]))
-const push = seedTemplates.find((t) => t.id === 'push')
+const push = sampleTemplates.find((t) => t.id === 'push')
 if (!push) throw new Error('seed')
 
 beforeEach(async () => {
@@ -15,10 +15,10 @@ beforeEach(async () => {
   await db.open()
 })
 
-const timeText = () => screen.getByText(/⏱/).textContent ?? ''
+const timeText = () => screen.getByText(/exercícios · cerca de/).textContent ?? ''
 
 describe('TemplateEditor', () => {
-  it('total time updates live while editing', async () => {
+  it('estimated time updates live while editing', async () => {
     const user = userEvent.setup()
     render(<TemplateEditor initial={push} exercises={exercises} />)
     expect(timeText()).toContain('60 min')
@@ -29,28 +29,31 @@ describe('TemplateEditor', () => {
     expect(timeText()).toContain('63 min')
   })
 
-  it('over the limit: clear warning + savings that can be applied', async () => {
-    const user = userEvent.setup()
-    render(<TemplateEditor initial={{ ...push, timeLimitMin: 55 }} exercises={exercises} />)
-    expect(screen.getByRole('alert')).toHaveTextContent('5 min acima do limite')
-
-    const panel = screen.getByRole('region', { name: 'Sugestões para economizar tempo' })
-    const first = within(panel).getAllByRole('listitem')[0]
-    if (!first) throw new Error('no suggestion')
-    await user.click(within(first).getByRole('button', { name: 'Aplicar' }))
-    expect(timeText()).not.toContain('60 min')
-  })
-
-  it('empty "por quê" blocks saving and is flagged', async () => {
+  it('an empty name blocks saving and is flagged', async () => {
     const user = userEvent.setup()
     const put = vi.spyOn(db.templates, 'put')
     render(<TemplateEditor initial={push} exercises={exercises} />)
-    await user.click(screen.getByRole('button', { name: /Supino reto/ }))
-    await user.clear(screen.getByLabelText(/^Por quê/))
+    await user.clear(screen.getByLabelText(/^Nome da ficha/))
     expect(screen.getByText(/Não salvo: corrija/)).toBeInTheDocument()
-    expect(screen.getByText(/Obrigatório: diga por que/)).toBeInTheDocument()
     expect(put).not.toHaveBeenCalled()
     put.mockRestore()
+  })
+
+  it('adds several exercises in a row, marked in the list, with a usual start', async () => {
+    const user = userEvent.setup()
+    render(<TemplateEditor initial={{ ...push, items: [] }} exercises={exercises} />)
+    expect(screen.getByText(/Ficha vazia/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '+ Adicionar exercícios' }))
+    const sheet = screen.getByRole('dialog', { name: 'Adicionar exercícios' })
+    await user.click(within(sheet).getByRole('button', { name: /^Supino reto/ }))
+    await user.click(within(sheet).getByRole('button', { name: /^Rosca diretaBíceps/ }))
+    expect(within(sheet).getByRole('status')).toHaveTextContent('✓ Rosca direta adicionado (2 agora)')
+    expect(within(sheet).getByRole('button', { name: /^Supino reto/ })).toHaveTextContent('✓ na ficha')
+    await user.click(within(sheet).getByRole('button', { name: 'Pronto (2)' }))
+
+    expect(screen.getByRole('button', { name: /Supino reto/ })).toHaveTextContent('3 séries · 8–12 reps · descanso 2 min')
+    expect(screen.getByRole('button', { name: /^Rosca direta3 séries/ })).toHaveTextContent('3 séries · 10–15 reps · descanso 1min30')
+    await vi.waitFor(async () => expect((await db.templates.get('push'))?.items.map((i) => i.exerciseId)).toEqual(['supino-reto', 'rosca-direta']))
   })
 
   it('valid edits are saved to the database', async () => {

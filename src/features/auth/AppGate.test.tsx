@@ -23,7 +23,7 @@ async function acceptPrivacy() {
 
 /** Right after consent come the first questions; these tests keep the current workouts. */
 async function skipQuestions() {
-  await userEvent.click(await screen.findByRole('button', { name: 'Pular — manter o treino atual' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Pular por agora' }))
 }
 
 afterEach(async () => {
@@ -46,7 +46,7 @@ describe('accounts', () => {
     await user.click(screen.getAllByRole('button', { name: 'Criar conta' }).at(-1)!)
 
     await acceptPrivacy()
-    expect(await screen.findByRole('heading', { name: 'Vamos montar seu plano' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Vamos começar' })).toBeInTheDocument()
     await skipQuestions()
     await nav()
     const profile = await db.profile.get('me')
@@ -113,7 +113,7 @@ describe('accounts', () => {
 
     await nav()
     expect(screen.queryByRole('heading', { name: 'Seus dados' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Vamos montar seu plano' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Vamos começar' })).not.toBeInTheDocument()
     expect((await db.bodyWeights.get('2026-12-01'))?.kg).toBe(58)
   })
 

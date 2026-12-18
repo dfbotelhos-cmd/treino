@@ -5,11 +5,13 @@ import { matchesSearch } from '../../lib/text'
 
 interface Props {
   exercises: Exercise[]
+  /** Shown with "✓ na ficha" (already chosen). */
+  marked?: ReadonlySet<string>
   onSelect: (exercise: Exercise) => void
 }
 
 /** Search + muscle filter over the library. Filter matches the primary muscle. */
-export function ExerciseBrowser({ exercises, onSelect }: Props) {
+export function ExerciseBrowser({ exercises, marked, onSelect }: Props) {
   const [query, setQuery] = useState('')
   const [muscle, setMuscle] = useState<MuscleGroup | null>(null)
   const searchId = useId()
@@ -52,7 +54,10 @@ export function ExerciseBrowser({ exercises, onSelect }: Props) {
               onClick={() => onSelect(e)}
               className="w-full rounded-xl bg-zinc-900 p-3 text-left active:bg-zinc-800"
             >
-              <span className="block text-lg font-semibold">{e.name}</span>
+              <span className="flex items-center justify-between gap-2 text-lg font-semibold">
+                {e.name}
+                {marked?.has(e.id) && <span className="shrink-0 text-sm font-medium text-accent">✓ na ficha</span>}
+              </span>
               <span className="block text-sm text-zinc-400">
                 {MUSCLE_LABELS[e.primaryMuscle]} · {EQUIPMENT_LABELS[e.equipment]}
                 {e.isCompound ? ' · composto' : ' · isolador'}

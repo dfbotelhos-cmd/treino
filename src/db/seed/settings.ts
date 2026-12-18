@@ -12,7 +12,6 @@ export const defaultSettings: Settings = {
     cable: 5,
     bodyweight: 2.5,
   },
-  deloadEveryWeeks: 6,
   soundEnabled: true,
   vibrationEnabled: true,
   bodyWeightGoal: { startDate: '2026-12-01', startKg: 57, targetDate: '2027-07-01', targetKg: 64 },

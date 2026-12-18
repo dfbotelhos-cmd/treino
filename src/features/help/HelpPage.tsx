@@ -6,6 +6,10 @@ import { startTour } from '../tour/tourStore'
 
 const ANSWERS: { q: string; a: string }[] = [
   {
+    q: 'Como monto o meu treino?',
+    a: 'Em Fichas → Montar o treino do zero: escolha os dias e como dividir (Push/Pull/Pernas, A/B/C…). Depois, em cada ficha, toque em Adicionar exercícios e ajuste séries, repetições e descanso.',
+  },
+  {
     q: 'Como funciona um treino?',
     a: 'Na Hoje, toque em Iniciar treino. O app mostra um exercício por vez: anote a carga e as repetições de cada série e toque em Série feita. O descanso conta sozinho.',
   },

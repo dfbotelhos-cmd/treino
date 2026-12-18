@@ -12,9 +12,9 @@ import {
   substituteExercise,
 } from './session'
 import { progress } from './workoutFlow'
-import { seedTemplates } from '../db/seed/templates'
+import { sampleTemplates } from '../test/sampleWorkout'
 
-const pull = seedTemplates.find((t) => t.id === 'pull')
+const pull = sampleTemplates.find((t) => t.id === 'pull')
 if (!pull) throw new Error('seed')
 const T0 = 1_000_000
 
@@ -31,12 +31,11 @@ describe('createSession', () => {
     expect(s.status).toBe('inProgress')
   })
 
-  it('deload: half the sets (rounded up) in the snapshot and entries, marked as deload', () => {
-    const s = createSession(pull, T0, 's1', { deload: true })
-    expect(s.isDeload).toBe(true)
-    expect(s.templateSnapshot.items.map((i) => i.sets)).toEqual(pull.items.map((i) => Math.ceil(i.sets / 2)))
-    expect(s.entries[0]?.sets).toEqual([null, null])
-    expect(pull.items[0]?.sets).toBe(3) // template untouched
+  it('every exercise with the sets of the ficha; no deload weeks any more', () => {
+    const s = createSession(pull, T0, 's1')
+    expect(s.isDeload).toBe(false)
+    expect(s.templateSnapshot.items.map((i) => i.sets)).toEqual(pull.items.map((i) => i.sets))
+    expect(s.entries[0]?.sets).toEqual([null, null, null])
   })
 })
 

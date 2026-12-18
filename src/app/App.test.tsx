@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { App } from './App'
 
 describe('App shell', () => {
-  it('shows the bottom navigation with the 5 sections', () => {
+  it('shows the bottom navigation with the 4 sections', () => {
     render(<App />)
     const nav = screen.getByRole('navigation', { name: 'Navegação principal' })
     for (const label of ['Hoje', 'Fichas', 'Progresso', 'Ajustes']) {
@@ -12,11 +12,10 @@ describe('App shell', () => {
     }
   })
 
-  it('lists the seeded templates with estimated time', async () => {
+  it('starts without fichas and offers to build them', async () => {
     render(<App />)
     await userEvent.click(screen.getByRole('link', { name: /Fichas/ }))
-    expect(await screen.findByRole('heading', { name: 'Push' })).toBeInTheDocument()
-    expect(await screen.findByText(/71,5 min/)).toBeInTheDocument()
-    expect(screen.getByText(/60 min/)).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Monte seu treino' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Montar meu treino' })).toHaveAttribute('href', '#/fichas/montar')
   })
 })

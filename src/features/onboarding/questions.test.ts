@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { seedExercises as library } from '../../db/seed/exercises'
 import { sampleAnswers } from '../../test/answers'
 import { answerText } from './answerText'
 import {
@@ -7,9 +6,7 @@ import {
   checkDays,
   checkNumber,
   completeAnswers,
-  exerciseChoices,
   firstPending,
-  loadLifts,
   parseNumber,
   QUESTIONS,
   type Question,
@@ -17,13 +14,17 @@ import {
 
 const q = (id: string) => QUESTIONS.find((x) => x.id === id) as Question
 const numberQ = (id: string) => q(id) as Extract<Question, { kind: 'number' }>
+const ids = (d: object) => activeQuestions(d).map((x) => x.id)
 
 describe('first questions', () => {
-  it('skips the target weight when maintaining, and loads for people who never trained', () => {
-    const ids = (d: object) => activeQuestions(d).map((x) => x.id)
-    expect(ids({ goal: 'gain', experience: 'beginner' })).toContain('target')
+  it('only asks about the person and the week: no workout is built from them', () => {
+    expect(ids({ goal: 'gain' })).toEqual(['age', 'weight', 'goal', 'target', 'experience', 'days'])
+  })
+
+  it('skips the target when maintaining; asks the height only to lose weight', () => {
     expect(ids({ goal: 'maintain' })).not.toContain('target')
-    expect(ids({ experience: 'none' })).not.toContain('loads')
+    expect(ids({ goal: 'maintain' })).not.toContain('height')
+    expect(ids({ goal: 'lose' })).toEqual(['age', 'weight', 'goal', 'height', 'target', 'experience', 'days'])
   })
 
   it('reads numbers typed the Brazilian way', () => {
@@ -34,7 +35,7 @@ describe('first questions', () => {
   })
 
   it('checks ages, heights and weights', () => {
-    expect(checkNumber(numberQ('age'), 12, {})).toBe('O app monta planos a partir de 13 anos.')
+    expect(checkNumber(numberQ('age'), 12, {})).toBe('O app é para quem tem 13 anos ou mais.')
     expect(checkNumber(numberQ('age'), 16.5, {})).toBe('Use um número inteiro.')
     expect(checkNumber(numberQ('age'), 16, {})).toBeNull()
     expect(checkNumber(numberQ('height'), 300, {})).toBe('Digite um valor entre 120 e 220 cm.')
@@ -58,49 +59,30 @@ describe('first questions', () => {
   })
 
   it('goes back to an answer that a later change made wrong', () => {
-    const all = { ...sampleAnswers(), loads: {} }
+    const all = sampleAnswers()
     expect(firstPending(all)).toBe(-1)
-    // Switching from "ganhar" to "perder" makes the target (75 kg, above 70) invalid.
+    // Switching from "ganhar" to "perder" asks the height, and the target (75 kg, above 70) is now wrong.
     const changed = { ...all, goal: 'lose' as const }
-    expect(activeQuestions(changed)[firstPending(changed)]?.id).toBe('target')
+    expect(activeQuestions(changed)[firstPending(changed)]?.id).toBe('height')
+    expect(activeQuestions({ ...changed, heightCm: 175 })[firstPending({ ...changed, heightCm: 175 })]?.id).toBe('target')
     expect(activeQuestions({})[firstPending({})]?.id).toBe('age')
   })
 
-  it('fills the optional answers and uses the weight as the target when maintaining', () => {
-    const draft: Partial<ReturnType<typeof sampleAnswers>> = sampleAnswers({ goal: 'maintain' })
-    delete draft.favoriteExerciseIds
-    delete draft.loads
-    delete draft.targetKg
-    expect(completeAnswers(draft)).toMatchObject({ targetKg: 70, loads: {}, favoriteExerciseIds: [] })
+  it('keeps only the current answers; the weight is the target when maintaining', () => {
+    // Answers saved by an older version have more fields (diet, equipment…): they are dropped.
+    const old = { ...sampleAnswers({ goal: 'maintain' }), heightCm: 175, minutesPerWorkout: 90, loads: {} }
+    delete (old as Partial<typeof old>).targetKg
+    expect(completeAnswers(old)).toEqual({ age: 25, weightKg: 70, goal: 'maintain', targetKg: 70, experience: 'intermediate', days: [1, 2, 3, 4, 5] })
+    expect(completeAnswers({ ...sampleAnswers({ goal: 'lose', targetKg: 65 }) })).toBeNull() // height missing
+    expect(completeAnswers({ ...sampleAnswers({ goal: 'lose', targetKg: 65 }), heightCm: 175 })).toMatchObject({ heightCm: 175 })
     expect(completeAnswers({ age: 20 })).toBeNull()
   })
 
-  it('offers only exercises that fit the equipment and the pains', () => {
-    const groups = exerciseChoices(library, { equipment: ['dumbbell'], injuries: ['shoulder'] }, 'favoriteExerciseIds')
-    const ids = groups.flatMap((g) => g.exercises.map((e) => e.id))
-    expect(ids).toContain('supino-inclinado-halteres')
-    expect(ids).not.toContain('desenvolvimento-halteres') // blocked by the shoulder
-    expect(ids).not.toContain('supino-reto') // barbell
-    // A favorite can't also be avoided.
-    const avoid = exerciseChoices(library, { equipment: ['dumbbell'], favoriteExerciseIds: ['rosca-martelo'] }, 'avoidExerciseIds')
-    expect(avoid.flatMap((g) => g.exercises.map((e) => e.id))).not.toContain('rosca-martelo')
-  })
-
-  it('asks loads only for lifts the person will do', () => {
-    const all = sampleAnswers()
-    expect(loadLifts(library, all).map((e) => e.id)).toEqual(['supino-reto', 'agachamento-livre', 'puxada-alta', 'leg-press-45'])
-    expect(loadLifts(library, { ...all, injuries: ['knee'], avoidExerciseIds: ['puxada-alta'] }).map((e) => e.id)).toEqual([
-      'supino-reto',
-      'leg-press-45',
-    ])
-  })
-
   it('writes the answers as chat bubbles', () => {
-    const d = sampleAnswers({ weightKg: 57.5, days: [0, 1, 3], injuries: [], loads: { 'supino-reto': 40 } })
-    expect(answerText(q('weight'), d, library)).toBe('57,5 kg')
-    expect(answerText(q('days'), d, library)).toBe('Seg, Qua, Dom')
-    expect(answerText(q('injuries'), d, library)).toBe('Nenhuma')
-    expect(answerText(q('equipment'), d, library)).toBe('Academia completa')
-    expect(answerText(q('loads'), d, library)).toBe('Supino reto: 40 kg')
+    const d = sampleAnswers({ weightKg: 57.5, days: [0, 1, 3] })
+    expect(answerText(q('weight'), d)).toBe('57,5 kg')
+    expect(answerText(q('days'), d)).toBe('Seg, Qua, Dom')
+    expect(answerText(q('goal'), d)).toBe('Ganhar massa muscular')
+    expect(answerText(q('target'), { ...d, goal: 'maintain' })).toBe('57,5 kg')
   })
 })

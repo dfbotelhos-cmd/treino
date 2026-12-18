@@ -94,7 +94,8 @@ export function removeItem(items: readonly TemplateItem[], itemId: string): Temp
  * Starting values when adding an exercise to a template.
  * Compound 3×8–12 with 2 min; isolation 3×10–15 with 1min30 (the most common ranges in the plan doc).
  */
-export function newItemFor(exercise: Exercise, why: string): TemplateItem {
+/** A new exercise in a ficha with a usual start (compound 3×8–12, 2 min; isolation 3×10–15, 90 s): the person changes it. */
+export function newItemFor(exercise: Exercise, why = ''): TemplateItem {
   return {
     id: newId(),
     exerciseId: exercise.id,

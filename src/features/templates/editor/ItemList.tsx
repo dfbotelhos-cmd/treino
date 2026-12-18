@@ -24,7 +24,11 @@ export function ItemList({ items, exercises, errors, onItemsChange }: Props) {
   const blocks = groupIntoBlocks(items)
 
   if (!items.length) {
-    return <p className="rounded-xl border border-dashed border-zinc-700 p-4 text-zinc-400">Ficha vazia.</p>
+    return (
+      <p className="rounded-xl border border-dashed border-zinc-700 p-4 text-zinc-300">
+        Ficha vazia. Toque em <strong>+ Adicionar exercícios</strong> e escolha na lista (dá para filtrar por músculo).
+      </p>
+    )
   }
 
   const renderCard = (item: TemplateItem, blockIndex: number, role: SupersetRole) => {

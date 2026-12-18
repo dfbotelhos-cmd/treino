@@ -2,13 +2,11 @@ import type { Exercise, TemplateItem, WorkoutTemplate } from '../types/domain'
 
 export interface TemplateErrors {
   name?: string
-  timeLimit?: string
   items: Record<string, string[]>
 }
 
 export function validateItem(item: TemplateItem): string[] {
   const errors: string[] = []
-  if (!item.why.trim()) errors.push('O "por quê" é obrigatório.')
   if (item.sets < 1) errors.push('Pelo menos 1 série.')
   if (item.repMin < 1) errors.push('Repetições mínimas devem ser 1 ou mais.')
   if (item.repMin > item.repMax) errors.push('Repetições mínimas maiores que as máximas.')
@@ -26,13 +24,12 @@ export function validateTemplate(t: WorkoutTemplate): TemplateErrors {
   }
   return {
     ...(t.name.trim() ? {} : { name: 'Dê um nome para a ficha.' }),
-    ...(t.timeLimitMin !== undefined && t.timeLimitMin < 1 ? { timeLimit: 'Limite deve ser positivo.' } : {}),
     items,
   }
 }
 
 export function hasErrors(e: TemplateErrors): boolean {
-  return Boolean(e.name || e.timeLimit || Object.keys(e.items).length)
+  return Boolean(e.name || Object.keys(e.items).length)
 }
 
 export function validateExercise(e: Exercise): string[] {

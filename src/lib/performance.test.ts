@@ -10,12 +10,12 @@ import {
 } from './performance'
 import { epley1RM } from './oneRm'
 import { createSession, finishSession, logSet } from './session'
-import { seedTemplates } from '../db/seed/templates'
+import { sampleTemplates } from '../test/sampleWorkout'
 import { seedExercises } from '../db/seed/exercises'
 import type { Session, SetLog } from '../types/domain'
 
 const exercises = new Map(seedExercises.map((e) => [e.id, e]))
-const push = seedTemplates.find((t) => t.id === 'push')
+const push = sampleTemplates.find((t) => t.id === 'push')
 if (!push) throw new Error('seed')
 const set = (weightKg: number, reps: number): SetLog => ({ weightKg, reps, doneAt: 0 })
 

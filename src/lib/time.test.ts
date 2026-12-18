@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { estimateBlockSeconds, estimateTemplateSeconds, formatMinutes, groupIntoBlocks } from './time'
-import { seedTemplates } from '../db/seed/templates'
+import { sampleTemplates } from '../test/sampleWorkout'
 
 const template = (id: string) => {
-  const t = seedTemplates.find((x) => x.id === id)
+  const t = sampleTemplates.find((x) => x.id === id)
   if (!t) throw new Error(id)
   return t
 }

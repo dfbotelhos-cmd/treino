@@ -4,7 +4,7 @@ App (PWA) para montar, executar e acompanhar treinos de musculação e ver a sua
 
 O nome antigo era "Treino". O endereço do site (`…/treino/`), o nome do banco de dados no celular e o formato do backup continuam com o nome antigo, para o app instalado e os dados de quem já usa continuarem funcionando.
 
-Dados iniciais (seed) vêm de um documento pessoal, `docs/treino-hipertrofia-v1.md`. Ele tem dados pessoais e fica só no computador (`docs/` está no `.gitignore`); o que o app usa já está em `src/db/seed/`.
+A biblioteca de exercícios (seed) vem de um documento pessoal, `docs/treino-hipertrofia-v1.md`. Ele tem dados pessoais e fica só no computador (`docs/` está no `.gitignore`); o que o app usa já está em `src/db/seed/`. As fichas desse documento servem só de exemplo nos testes (`src/test/sampleWorkout.ts`): quem cria conta começa sem fichas e monta as suas.
 
 ## Como rodar
 
@@ -96,29 +96,31 @@ Enquanto `src/cloud/config.ts` tiver `firebaseConfig = null`, as contas ficam de
   - **Apagar conta:** confirma com a senha ou com o Google e apaga a nuvem, o login e o aparelho.
 - **Limite:** no iPhone, "Entrar com Google" pode falhar no app instalado na Tela de Início, porque o iOS limita janelas de login. E-mail e senha sempre funcionam.
 
-## Perguntas iniciais e plano montado
+## Perguntas iniciais
 
-Depois de criar a conta e aceitar a privacidade, um bot faz 13 perguntas e monta uma ficha de treino. Funciona sem internet: são perguntas e regras fixas no app, sem IA. Dá para **Pular** e manter o treino atual, e para **Refazer perguntas** depois em Ajustes.
+Depois de criar a conta e aceitar a privacidade, um bot faz 6 perguntas rápidas (7 para quem quer perder peso). Funciona sem internet: são perguntas e regras fixas no app, sem IA. **Nenhum treino é montado a partir delas:** a pessoa monta o seu. Dá para **Pular** e para **Refazer perguntas** depois em Ajustes.
 
-- **Perguntas:**
-  - idade, altura, peso, objetivo e peso-meta (a altura só serve para a meta de quem quer perder peso ficar numa faixa saudável);
-  - experiência, dias e tempo por treino;
-  - equipamentos, dores ou lesões, exercícios favoritos e evitados, cargas atuais.
+- **Perguntas:** idade, peso de hoje, objetivo, peso-meta (não aparece para quem quer manter o peso), experiência e dias de treino. A altura só é perguntada para quem quer perder peso, para a meta ficar numa faixa saudável.
 - **Respostas conferidas:**
   - idade a partir de 13 anos;
   - peso-meta na direção do objetivo e nunca abaixo do IMC 18,5;
   - de 2 a 6 dias de treino.
 - **As respostas ficam guardadas no aparelho até o fim.** Se o app fechar no meio, ele volta de onde parou. "Voltar" e tocar numa resposta deixam mudar qualquer uma.
-- **Treino** (funções puras em `src/lib/plan/`):
-  - a divisão sai dos dias: 2–3 dias corpo todo, 4 superior/inferior, 5 Push/Pull/Pernas + Superior/Inferior, 6 Push/Pull/Pernas 2×;
-  - 10 a 18 séries por músculo grande por semana, conforme a experiência;
-  - compostos primeiro, só com o equipamento disponível;
-  - tempo por treino em faixas: até 45 min, 46–60, 61–75 e 76–90, e cada treino fica dentro da faixa;
-  - tira os exercícios que forçam a articulação com dor e manda procurar médico ou fisioterapeuta;
-  - usa só os exercícios da biblioteca do doc;
-  - a carga informada vira a sugestão do primeiro treino.
+- **Refazer perguntas** começa da pergunta 1, com as respostas salvas já marcadas (um toque mantém cada uma).
 - **Meta de peso:** ganhar ~0,25 kg por semana; perder ~0,5 kg por semana (0,25 kg para menores de 18).
-- **Usar o plano** troca as fichas e a semana, e grava o peso de hoje e a meta de peso. O histórico de treinos continua.
+- **Salvar** grava o peso de hoje e a meta de peso. As fichas e a semana não mudam.
+
+## Monte seu treino
+
+Em **Fichas → Montar o treino do zero** (ou no cartão da Hoje, para quem ainda não tem fichas). Regras em `src/lib/builder.ts`.
+
+1. **Dias de treino** (vêm das respostas, se houver).
+2. **Divisão:** Push / Pull / Pernas, A / B / C, Superior / Inferior, A / B, Corpo todo, ou **Do meu jeito** (até 7 fichas com os nomes que a pessoa quiser). A sugestão sai dos dias: 2–3 corpo todo, 4 superior/inferior, 5–6 Push/Pull/Pernas.
+3. **Semana:** as fichas se revezam nos dias de treino, começando na segunda. Depois dá para trocar em Fichas → Semana.
+4. Quem já tem fichas escolhe entre **trocar** ou **manter e adicionar**. O histórico de treinos nunca muda.
+5. Em seguida o app abre cada ficha nova ("Ficha 1 de 3") para escolher os exercícios: toca-se em vários seguidos na biblioteca (dá para filtrar por músculo), e cada um entra com um começo comum (composto 3×8–12 com 2 min; isolador 3×10–15 com 1min30). Séries, repetições e descanso ficam à vista; RIR, tempo de cada série e observações ficam em "Mais opções".
+
+No treino, cada exercício mostra só a **Última vez** e já preenche a carga e as repetições dela. O app não sugere carga nem faz deload: a evolução aparece em Progresso.
 
 ## Tour e ajuda
 
@@ -140,10 +142,9 @@ Sem conta, os dados existem só no celular. Com conta, eles também ficam na nuv
 ```
 src/
   app/          rotas, layout, barra inferior, atualizações do app
-  lib/          regras de negócio puras + testes (tempo, progressão, 1RM, deload, volume,
-                sequência, peso corporal, backup, CSV, datas, tour);
-                plan/: gerador de treino e meta de peso
-  db/           Dexie (schema versionado), seed do doc, hooks, fila de envio para a nuvem
+  lib/          regras de negócio puras + testes (tempo, 1RM, volume, sequência, peso corporal,
+                montar treino, backup, CSV, datas, tour); plan/: meta de peso
+  db/           Dexie (schema versionado), seed dos exercícios, hooks, fila de envio para a nuvem
   cloud/        contas e sincronização (Firebase carregado só quando precisa)
   features/     telas: auth (login, privacidade), onboarding (perguntas iniciais), tour,
                 help (ajuda), today, templates, progress, settings
@@ -154,6 +155,22 @@ src/
 Migrações: o schema do Dexie é versionado em `src/db/db.ts`. Nunca editar uma versão existente; criar `version(n + 1)` com `upgrade()` para migrar sem apagar o histórico.
 
 ## CHANGELOG
+
+### Vortex Progression — Fase 2: você monta o seu treino, e o app fica azul
+- **Monte seu treino:** uma tela nova (Fichas → Montar o treino do zero) para escolher os dias e a divisão. As opções são Push/Pull/Pernas, A/B/C, Superior/Inferior, A/B, Corpo todo ou "Do meu jeito". Em seguida o app abre cada ficha para escolher os exercícios.
+- **Adicionar exercícios:** dá para tocar em vários seguidos, e os que já estão na ficha aparecem com "✓ na ficha". O "por quê" deixou de ser obrigatório.
+- **Editar um exercício:** séries, repetições e descanso ficam à vista; o resto fica em "Mais opções".
+- **Contas novas começam sem fichas.** Quem já tem fichas continua com elas, e pode editar ou apagar cada uma.
+- **Perguntas mais curtas:** agora são 6 (7 para quem quer perder peso). Saíram tempo por treino, equipamentos, dores, exercícios favoritos e evitados, e cargas atuais, porque só serviam para o montador automático.
+- **Refazer perguntas** começa da pergunta 1, com as respostas marcadas, e não mexe nas fichas.
+- **Saíram:**
+  - o montador automático de treino e o aviso "fichas novas";
+  - o limite de tempo da ficha e as sugestões para economizar tempo (o tempo estimado continua);
+  - a "Meta de hoje" e o "Subir carga" no treino, e a lista "Para o próximo treino" no resumo;
+  - a semana de deload (cartão na Hoje e seção em Ajustes).
+- **No treino:** cada exercício mostra só a "Última vez" e já preenche a carga e as repetições dela. Treinos antigos de deload continuam marcados no histórico.
+- **App azul:** a cor de destaque padrão agora é **Azul**, a do logo. Quem tinha escolhido outra cor em Ajustes continua com ela. Lima, Violeta, Ciano e Laranja continuam como opção.
+- Testes: 267 → 211. Saíram os testes do montador, do deload e das sugestões; entraram os testes de montar treino.
 
 ### Vortex Progression — Fase 1: nome novo, sem dieta e sem chat
 - **Nome:** o app passa a se chamar **Vortex Progression**. Na tela inicial do celular aparece "Vortex", porque o Android corta nomes com mais de umas 12 letras.

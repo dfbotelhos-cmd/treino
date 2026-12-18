@@ -8,6 +8,7 @@ import { createSession, finishSession, logSet } from '../../lib/session'
 // The pages are lazy routes; loading them here keeps the first test from waiting for the import.
 import './ProgressPage'
 import './exercises/ExerciseProgressPage'
+import { addSampleWorkout } from '../../test/sampleWorkout'
 
 const DAY = 86_400_000
 const hasText = (text: string) => (name: string) => name.includes(text)
@@ -31,6 +32,7 @@ function renderAt(path: string) {
 beforeEach(async () => {
   await db.delete()
   await db.open()
+  await addSampleWorkout(db)
   vi.spyOn(window, 'confirm').mockReturnValue(true)
 })
 

@@ -1,12 +1,10 @@
 import { useEffect, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router'
 import { PageHeader } from '../../components/ui/PageHeader'
-import { NumberStepper } from '../../components/ui/NumberStepper'
 import { Toggle } from '../../components/ui/Toggle'
-import { useDeloadStatus, useSettings } from '../../db/hooks'
+import { useSettings } from '../../db/hooks'
 import { updateSettings } from '../../db/repos/settings'
 import { applyAccent, ACCENTS, DEFAULT_ACCENT } from '../../app/theme'
-import { DeloadCard } from '../deload/DeloadCard'
 import { LoadIncrements } from './LoadIncrements'
 import { DataSection } from './DataSection'
 import { AccountSection } from './AccountSection'
@@ -17,7 +15,6 @@ const vibrationSupported = typeof navigator !== 'undefined' && typeof navigator.
 
 export function SettingsPage() {
   const settings = useSettings()
-  const deload = useDeloadStatus()
   const { hash } = useLocation()
   const signedIn = useAccount((s) => s.uid !== null)
   const loaded = Boolean(settings)
@@ -32,10 +29,9 @@ export function SettingsPage() {
     <>
       <PageHeader title="Ajustes" />
 
-      <Section title="Seu plano">
+      <Section title="Suas respostas">
         <p className="mb-3 text-sm text-zinc-400">
-          Responda de novo às perguntas iniciais para montar outra ficha. Os treinos que você já fez
-          continuam no histórico.
+          Responda de novo às perguntas iniciais (peso, meta e dias de treino). Suas fichas não mudam.
         </p>
         <Link
           to="/perguntas"
@@ -46,7 +42,7 @@ export function SettingsPage() {
       </Section>
 
       <Section title="Cor de destaque">
-        <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="Cor de destaque">
+        <div className="grid grid-cols-5 gap-2" role="radiogroup" aria-label="Cor de destaque">
           {ACCENTS.map((a) => (
             <button
               key={a.name}
@@ -81,23 +77,9 @@ export function SettingsPage() {
         </p>
       </Section>
 
-      <Section title="Deload">
-        <NumberStepper
-          label="Deload a cada (semanas)"
-          value={settings.deloadEveryWeeks}
-          min={4}
-          max={12}
-          onChange={(deloadEveryWeeks) => void updateSettings({ deloadEveryWeeks })}
-        />
-        <p className="mb-3 mt-1 text-sm text-zinc-400">
-          Recomendado: 6 a 8. Na semana de deload cada exercício tem metade das séries, com a mesma carga.
-        </p>
-        {deload && <DeloadCard status={deload} showWhenNone />}
-      </Section>
-
       <Section title="Incrementos de carga">
         <p className="mb-2 text-sm text-zinc-400">
-          O menor aumento possível em cada equipamento. A sugestão de subir carga sempre arredonda para ele.
+          Quanto a carga muda a cada toque no + e no − durante o treino.
         </p>
         <LoadIncrements
           value={settings.loadIncrements}

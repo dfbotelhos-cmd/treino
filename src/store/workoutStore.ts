@@ -1,6 +1,5 @@
 import { create } from 'zustand'
 import { db } from '../db/db'
-import { currentDeloadStatus } from '../db/hooks'
 import { newId } from '../lib/ids'
 import { createSession, finishSession } from '../lib/session'
 import type { Session } from '../types/domain'
@@ -41,8 +40,7 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => ({
     }
     const template = await db.templates.get(templateId)
     if (!template) return
-    const deload = (await currentDeloadStatus())?.state === 'active'
-    const session = createSession(template, Date.now(), newId(), { deload })
+    const session = createSession(template, Date.now(), newId())
     await db.sessions.add(session)
     set({ session, loaded: true })
   },

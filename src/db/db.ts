@@ -12,7 +12,6 @@ import type {
 } from '../types/domain'
 import { changeTracking } from './changeTracking'
 import { seedExercises } from './seed/exercises'
-import { seedTemplates, seedWeekPlan } from './seed/templates'
 import { defaultSettings } from './seed/settings'
 
 /** Database used without an account (before login existed, or when the cloud is not configured). */
@@ -77,8 +76,8 @@ export class AppDB extends Dexie {
 
 export async function populate(tx: Transaction): Promise<void> {
   await tx.table('exercises').bulkAdd(seedExercises)
-  await tx.table('templates').bulkAdd(seedTemplates)
-  await tx.table('weekPlan').bulkAdd(seedWeekPlan)
+  // No fichas: each person builds their own ("Monte seu treino"). The week starts all rest.
+  await tx.table('weekPlan').bulkAdd([0, 1, 2, 3, 4, 5, 6].map((day) => ({ day, templateId: null })))
   await tx.table('settings').add(defaultSettings)
   await tx.table('meta').add({ key: 'seedVersion', value: SEED_VERSION })
 }

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { buildSteps, nextUndoneStepIndex } from './workoutFlow'
 import { createSession, logSet } from './session'
-import { seedTemplates } from '../db/seed/templates'
+import { sampleTemplates } from '../test/sampleWorkout'
 import type { TemplateItem } from '../types/domain'
 
-const pull = seedTemplates.find((t) => t.id === 'pull')
+const pull = sampleTemplates.find((t) => t.id === 'pull')
 if (!pull) throw new Error('seed')
 
 function item(id: string, sets: number, restSec: number, group?: string): TemplateItem {

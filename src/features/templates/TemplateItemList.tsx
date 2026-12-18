@@ -26,7 +26,7 @@ export function TemplateItemList({ items, exercises }: Props) {
                 {item.sets}×{item.repMin}–{item.repMax} · descanso {restLabel(item.restSec)} · RIR{' '}
                 {item.rirMin}–{item.rirMax}
               </p>
-              <p className="mt-1 text-sm text-zinc-400">{item.why}</p>
+              {item.why && <p className="mt-1 text-sm text-zinc-400">{item.why}</p>}
             </div>
           </li>
         )

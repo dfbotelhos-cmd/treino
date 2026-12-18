@@ -5,6 +5,7 @@ import { db } from '../../db/db'
 import { useAccount } from '../../cloud/accountFlow'
 import { toIsoDate } from '../../lib/dates'
 import { sampleAnswers } from '../../test/answers'
+import { addSampleWorkout } from '../../test/sampleWorkout'
 import { AppGate } from '../auth/AppGate'
 
 const nav = () => screen.findByRole('navigation', { name: 'Navegação principal' }, { timeout: 3000 })
@@ -28,12 +29,11 @@ afterEach(() => {
 })
 
 describe('first questions bot', () => {
-  it('asks, checks the answers, shows the plan and uses it', async () => {
+  it('asks, checks the answers, shows a summary and saves it; Hoje then offers to build the workout', async () => {
     const user = userEvent.setup()
     render(<AppGate />)
     await click(user, 'Começar')()
     await typeNumber(user, '16')
-    await typeNumber(user, '168')
     await typeNumber(user, '57')
     await click(user, 'Ganhar massa muscular')()
 
@@ -45,57 +45,48 @@ describe('first questions bot', () => {
     await click(user, '6 meses a 2 anos')()
     for (const day of ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']) await click(user, day)()
     await click(user, 'Continuar (6 dias)')()
-    await click(user, '61–75 min')()
-    await click(user, 'Academia completa')()
-    await click(user, 'Continuar')()
-    await click(user, 'Nenhuma')() // pains
-    await click(user, 'Nenhum em especial')() // favorites
-    await click(user, 'Nenhum em especial')() // avoid
-    await user.type(await screen.findByRole('textbox', { name: 'Supino reto em kg' }), '40')
-    await click(user, 'Continuar')()
 
-    expect(await screen.findByRole('heading', { name: 'Treino · Push / Pull / Pernas (2×)' })).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Dieta' })).not.toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Seu peso' })).toBeInTheDocument()
+    expect(screen.getByText(/De 57 kg para 64 kg/)).toBeInTheDocument()
+    expect(screen.getByText(/6 dias por semana: Seg, Ter, Qua, Qui, Sex, Sáb/)).toBeInTheDocument()
 
-    // Change one answer: straight back to the plan.
+    // Change one answer: straight back to the summary.
     await click(user, 'Mudar respostas')()
     await click(user, 'Mudar resposta: 57 kg')()
     await typeNumber(user, '58')
-    await click(user, 'Usar este plano')()
+    expect(await screen.findByText(/De 58 kg para 64 kg/)).toBeInTheDocument()
+    await click(user, 'Salvar e montar meu treino')()
 
     await nav()
-    const templates = await db.templates.toArray()
-    expect(templates.map((t) => t.id)).toContain('plan-push-a')
-    expect(templates.some((t) => t.id === 'push')).toBe(false)
-    const bench = templates.flatMap((t) => t.items).find((i) => i.exerciseId === 'supino-reto')
-    expect(bench?.startKg).toBe(40)
+    expect(await screen.findByRole('link', { name: 'Montar meu treino' })).toBeInTheDocument()
+    expect(await db.templates.count()).toBe(0) // nothing ready-made: the person builds it
     expect((await db.bodyWeights.get(toIsoDate(new Date())))?.kg).toBe(58)
     expect((await db.profile.get('me'))?.onboarding?.status).toBe('done')
+    expect((await db.profile.get('me'))?.answers).toMatchObject({ age: 16, weightKg: 58, targetKg: 64, days: [1, 2, 3, 4, 5, 6] })
     expect(localStorage.getItem('treino.onboardingDraft.local')).toBeNull()
-    // About 25 taps and a full plan build: longer than the 5 s default.
-  }, 20_000)
+  }, 15_000)
 
   it('keeps the answers if the app closes mid-way, and "Voltar" goes to the previous question', async () => {
     const user = userEvent.setup()
     const view = render(<AppGate />)
     await click(user, 'Começar')()
     await typeNumber(user, '30')
-    await typeNumber(user, '170')
+    await typeNumber(user, '70')
     view.unmount()
 
     render(<AppGate />)
-    expect(await screen.findByText('E o seu peso hoje?')).toBeInTheDocument()
-    expect(screen.getByText('3 de 13')).toBeInTheDocument()
+    expect(await screen.findByText('Qual é o seu objetivo principal?')).toBeInTheDocument()
+    expect(screen.getByText('3 de 6')).toBeInTheDocument()
     await click(user, 'Voltar')()
-    expect(await screen.findByText('Qual a sua altura?')).toBeInTheDocument()
+    expect(await screen.findByText('Qual é o seu peso hoje?')).toBeInTheDocument()
   })
 
-  it('skipping keeps the current workouts and opens the app', async () => {
+  it('skipping saves nothing and opens the app', async () => {
     const user = userEvent.setup()
     render(<AppGate />)
-    await click(user, 'Pular — manter o treino atual')()
+    await click(user, 'Pular por agora')()
     await nav()
-    expect(await db.templates.get('push')).toBeDefined()
+    expect(await db.templates.count()).toBe(0)
     await waitFor(async () => expect((await db.profile.get('me'))?.onboarding?.status).toBe('skipped'))
   })
 
@@ -112,15 +103,31 @@ describe('first questions bot', () => {
     expect(within(document.body).queryByText('Refazer perguntas', { selector: 'h1' })).not.toBeInTheDocument()
   })
 
-  it('"Refazer perguntas" with saved answers opens the list, to change one and see the new plan', async () => {
+  it('"Refazer perguntas" starts at question 1 with the saved answers marked; saving keeps the fichas', async () => {
     const user = userEvent.setup()
     useAccount.setState({ screen: { kind: 'local' } })
+    await addSampleWorkout(db)
+    const before = await db.templates.toArray()
     await db.profile.put({ id: 'me', onboarding: { status: 'done', at: 1 }, answers: sampleAnswers({ experience: 'beginner' }) })
     window.location.hash = '#/perguntas'
     render(<AppGate />)
-    expect(await screen.findByText('Toque numa resposta para mudar.')).toBeInTheDocument()
-    await click(user, 'Mudar resposta: Menos de 6 meses')()
+
+    expect(await screen.findByText('Primeiro: quantos anos você tem?')).toBeInTheDocument()
+    expect(screen.getByText('1 de 6')).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: /Resposta em/ })).toHaveValue('25')
+    await click(user, 'Enviar')()
+    await click(user, 'Enviar')() // weight, already filled in
+    expect(await screen.findByRole('button', { name: /Ganhar massa muscular/ })).toHaveAttribute('aria-pressed', 'true')
+    await click(user, /Ganhar massa muscular/)()
+    await click(user, 'Enviar')() // target
+    expect(await screen.findByRole('button', { name: /Menos de 6 meses/ })).toHaveAttribute('aria-pressed', 'true')
     await click(user, '6 meses a 2 anos')()
-    expect(await screen.findByRole('heading', { name: /^Treino · / })).toBeInTheDocument()
-  })
+    await click(user, 'Continuar (5 dias)')()
+
+    expect(await screen.findByText(/Suas fichas não mudam/)).toBeInTheDocument()
+    await click(user, 'Salvar respostas')()
+    await nav()
+    await waitFor(async () => expect((await db.profile.get('me'))?.answers?.experience).toBe('intermediate'))
+    expect(await db.templates.toArray()).toEqual(before)
+  }, 15_000)
 })

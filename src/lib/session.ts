@@ -1,5 +1,4 @@
 import type { Session, SessionEntry, SetLog, WorkoutTemplate } from '../types/domain'
-import { deloadSets } from './deload'
 import { buildSteps, isStepDone, nextUndoneStepIndex, stepIndexOf } from './workoutFlow'
 
 /* Pure session transitions. Each returns a new Session (never mutates). */
@@ -12,15 +11,8 @@ function withExerciseIds(session: Session): Session {
   return { ...session, exerciseIds: [...ids] }
 }
 
-/** A deload session does every exercise with half the sets (same loads). */
-export function createSession(
-  template: WorkoutTemplate,
-  now: number,
-  id: string,
-  options: { deload?: boolean } = {},
-): Session {
+export function createSession(template: WorkoutTemplate, now: number, id: string): Session {
   const snapshot = structuredClone(template)
-  if (options.deload) snapshot.items = snapshot.items.map((item) => ({ ...item, sets: deloadSets(item.sets) }))
   const entries: SessionEntry[] = snapshot.items.map((item) => ({
     templateItemId: item.id,
     exerciseId: item.exerciseId,
@@ -34,7 +26,8 @@ export function createSession(
     templateSnapshot: snapshot,
     startedAt: now,
     status: 'inProgress',
-    isDeload: Boolean(options.deload),
+    // Deload weeks are gone; older sessions may still say true.
+    isDeload: false,
     entries,
     exerciseIds: [],
     position: { entryIndex: first?.entryIndex ?? 0, setIndex: first?.setIndex ?? 0 },
