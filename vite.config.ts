@@ -22,8 +22,9 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      // 'prompt' (not autoUpdate): a new version never reloads the page in the middle of a set.
-      registerType: 'prompt',
+      // autoUpdate: the new version takes over by itself (with 'prompt' it waited for a tap on the old
+      // page, and phones stayed on old versions). The reload waits for a workout to end: UpdateBanner.
+      registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'apple-touch-icon-180x180.png', 'icon.svg'],
       manifest: {
         name: 'Treino — Hipertrofia',
@@ -46,9 +47,11 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
         navigateFallback: 'index.html',
-        // Take control on the very first visit, so lazy screens work offline without a reload.
-        // (Updates still wait for the user: no skipWaiting.)
+        // Take control on the very first visit (lazy screens work offline without a reload), and let a
+        // new version activate as soon as it is downloaded, without waiting for the old page.
         clientsClaim: true,
+        skipWaiting: true,
+        cleanupOutdatedCaches: true,
       },
     }),
   ],

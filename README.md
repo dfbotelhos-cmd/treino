@@ -213,6 +213,13 @@ Migrações: o schema do Dexie é versionado em `src/db/db.ts`. Nunca editar uma
 
 ## CHANGELOG
 
+### Correção — a versão nova entra sozinha
+- Antes, a versão nova ficava esperando um toque em "Atualizar" na versão antiga, e o celular podia ficar preso numa versão velha.
+- Agora a versão nova assume sozinha assim que é baixada, e o app recarrega nela. No pior caso, basta fechar e abrir o app.
+- Durante um treino o app não recarrega: espera o treino acabar e avisa "Versão nova pronta. Ela entra quando o treino acabar."
+- Conferido no navegador: de uma versão antiga para a nova (ao reabrir), de uma nova para outra (sem tocar em nada) e com treino em andamento (só depois de acabar).
+- Testes: 330 → 333.
+
 ### Correção — o app avisa quando atualiza
 - Tocar em "Atualizar" recarregava o app tão rápido que parecia que nada tinha acontecido. Testado no navegador: a versão nova entra, sozinha fora do treino.
 - Agora, depois de uma atualização, aparece uma vez "App atualizado: versão …" (data e commit, a mesma de Ajustes).

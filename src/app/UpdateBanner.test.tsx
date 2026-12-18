@@ -1,9 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useUpdate } from './reload'
 import { UpdateBanner } from './UpdateBanner'
 
-beforeEach(() => localStorage.clear())
+beforeEach(() => {
+  localStorage.clear()
+  useUpdate.setState({ waiting: false, offlineReady: false })
+})
 
 describe('UpdateBanner', () => {
   it('says the app was updated once, after a new version loads', async () => {
@@ -17,5 +21,12 @@ describe('UpdateBanner', () => {
 
     render(<UpdateBanner />)
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('says a new version waits for the workout to end', () => {
+    render(<UpdateBanner />)
+    act(() => useUpdate.setState({ waiting: true }))
+    expect(screen.getByRole('status')).toHaveTextContent('Versão nova pronta. Ela entra quando o treino acabar.')
+    expect(screen.getByRole('button', { name: 'Atualizar agora' })).toBeInTheDocument()
   })
 })
