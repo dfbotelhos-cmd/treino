@@ -32,6 +32,7 @@ export function ItemList({ items, exercises, errors, onItemsChange }: Props) {
   }
 
   const renderCard = (item: TemplateItem, blockIndex: number, role: SupersetRole) => {
+    const position = items.findIndex((i) => i.id === item.id) + 1
     const next = blocks[blockIndex + 1]
     const isSingle = role === 'none'
     const nextIsSingle = next?.length === 1 && !next[0]?.supersetGroupId
@@ -39,6 +40,7 @@ export function ItemList({ items, exercises, errors, onItemsChange }: Props) {
       <ItemCard
         key={item.id}
         item={item}
+        position={position}
         exercise={exercises.get(item.exerciseId)}
         role={role}
         errors={errors[item.id] ?? []}
@@ -62,33 +64,38 @@ export function ItemList({ items, exercises, errors, onItemsChange }: Props) {
   }
 
   return (
-    <ol className="space-y-3">
-      {blocks.map((block, blockIndex) => {
-        const first = block[0]
-        const second = block[1]
-        if (!first) return null
-        const groupId = first.supersetGroupId
-        if (!groupId || !second) {
-          return <li key={first.id}>{renderCard(first, blockIndex, 'none')}</li>
-        }
-        return (
-          <li key={groupId} className="rounded-2xl border-l-4 border-accent pl-2">
-            <div className="mb-2 flex flex-wrap items-center gap-2">
-              <span className="text-sm font-semibold uppercase tracking-wide text-accent">Superset</span>
-              <Button variant="ghost" onClick={() => onItemsChange((list) => swapInsideSuperset(list, groupId))}>
-                Inverter ordem
-              </Button>
-              <Button variant="ghost" onClick={() => onItemsChange((list) => unmakeSuperset(list, groupId))}>
-                Desfazer
-              </Button>
-            </div>
-            <div className="space-y-2">
-              {renderCard(first, blockIndex, 'first')}
-              {renderCard(second, blockIndex, 'second')}
-            </div>
-          </li>
-        )
-      })}
-    </ol>
+    <>
+      {items.length > 1 && (
+        <p className="mb-2 text-sm text-zinc-400">Esta é a ordem do treino. Use ↑ e ↓ para mudar.</p>
+      )}
+      <ol className="space-y-3">
+        {blocks.map((block, blockIndex) => {
+          const first = block[0]
+          const second = block[1]
+          if (!first) return null
+          const groupId = first.supersetGroupId
+          if (!groupId || !second) {
+            return <li key={first.id}>{renderCard(first, blockIndex, 'none')}</li>
+          }
+          return (
+            <li key={groupId} className="rounded-2xl border-l-4 border-accent pl-2">
+              <div className="mb-2 flex flex-wrap items-center gap-2">
+                <span className="text-sm font-semibold uppercase tracking-wide text-accent">Superset</span>
+                <Button variant="ghost" onClick={() => onItemsChange((list) => swapInsideSuperset(list, groupId))}>
+                  Inverter ordem
+                </Button>
+                <Button variant="ghost" onClick={() => onItemsChange((list) => unmakeSuperset(list, groupId))}>
+                  Desfazer
+                </Button>
+              </div>
+              <div className="space-y-2">
+                {renderCard(first, blockIndex, 'first')}
+                {renderCard(second, blockIndex, 'second')}
+              </div>
+            </li>
+          )
+        })}
+      </ol>
+    </>
   )
 }

@@ -7,6 +7,8 @@ export type SupersetRole = 'none' | 'first' | 'second'
 
 interface Props {
   item: TemplateItem
+  /** Place in the ficha (1 = first exercise). */
+  position: number
   exercise: Exercise | undefined
   role: SupersetRole
   errors: string[]
@@ -28,18 +30,49 @@ export function ItemCard(props: Props) {
 
   return (
     <div className={`rounded-xl bg-zinc-900 ${errors.length ? 'ring-2 ring-danger' : ''}`}>
-      <button
-        type="button"
-        aria-expanded={expanded}
-        onClick={props.onToggle}
-        className="w-full p-3 text-left"
-      >
-        <span className="block text-lg font-semibold">{name}</span>
-        <span className="block text-zinc-300">
-          {item.sets} séries · {item.repMin}–{item.repMax} reps · {restText}
-        </span>
-        {!expanded && <span className="mt-1 block text-sm text-zinc-500">Toque para mudar</span>}
-      </button>
+      <div className="flex">
+        <button
+          type="button"
+          aria-expanded={expanded}
+          onClick={props.onToggle}
+          className="flex min-w-0 flex-1 gap-3 p-3 text-left"
+        >
+          <span
+            aria-hidden="true"
+            className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-zinc-800 text-sm font-bold text-accent"
+          >
+            {props.position}
+          </span>
+          <span className="min-w-0">
+            <span className="block text-lg font-semibold">{name}</span>
+            <span className="block text-zinc-300">
+              {item.sets} séries · {item.repMin}–{item.repMax} reps · {restText}
+            </span>
+            {!expanded && <span className="mt-1 block text-sm text-zinc-500">Toque para mudar</span>}
+          </span>
+        </button>
+        {/* Order: always at hand, one tap per place (a superset moves as a pair). */}
+        <div className="flex shrink-0 flex-col border-l border-zinc-800">
+          <button
+            type="button"
+            aria-label={`Subir ${name}`}
+            disabled={!props.canMoveUp}
+            onClick={() => props.onMove(-1)}
+            className="flex h-12 w-12 flex-1 items-center justify-center text-xl text-zinc-200 active:bg-zinc-800 disabled:opacity-25"
+          >
+            ↑
+          </button>
+          <button
+            type="button"
+            aria-label={`Descer ${name}`}
+            disabled={!props.canMoveDown}
+            onClick={() => props.onMove(1)}
+            className="flex h-12 w-12 flex-1 items-center justify-center border-t border-zinc-800 text-xl text-zinc-200 active:bg-zinc-800 disabled:opacity-25"
+          >
+            ↓
+          </button>
+        </div>
+      </div>
 
       {expanded && (
         <div className="border-t border-zinc-800 px-3 pb-3">
@@ -50,12 +83,6 @@ export function ItemCard(props: Props) {
             onChange={props.onChange}
           />
           <div className="mt-3 flex flex-wrap gap-2">
-            <Button aria-label={`Subir ${name}`} disabled={!props.canMoveUp} onClick={() => props.onMove(-1)}>
-              ↑
-            </Button>
-            <Button aria-label={`Descer ${name}`} disabled={!props.canMoveDown} onClick={() => props.onMove(1)}>
-              ↓
-            </Button>
             {props.canPairWithNext && <Button onClick={props.onPairWithNext}>Superset com o próximo</Button>}
             <Button variant="danger" onClick={props.onRemove}>
               Remover

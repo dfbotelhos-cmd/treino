@@ -118,7 +118,7 @@ Em **Fichas → Montar o treino do zero** (ou no cartão da Hoje, para quem aind
 2. **Divisão:** Push / Pull / Pernas, A / B / C, Superior / Inferior, A / B, Corpo todo, ou **Do meu jeito** (até 7 fichas com os nomes que a pessoa quiser). A sugestão sai dos dias: 2–3 corpo todo, 4 superior/inferior, 5–6 Push/Pull/Pernas.
 3. **Semana:** as fichas se revezam nos dias de treino, começando na segunda. Depois dá para trocar em Fichas → Semana.
 4. Quem já tem fichas escolhe entre **trocar** ou **manter e adicionar**. O histórico de treinos nunca muda.
-5. Em seguida o app abre cada ficha nova ("Ficha 1 de 3") para escolher os exercícios: toca-se em vários seguidos na biblioteca (dá para filtrar por músculo), e cada um entra com um começo comum (composto 3×8–12 com 2 min; isolador 3×10–15 com 1min30). Séries, repetições e descanso ficam à vista; RIR, tempo de cada série e observações ficam em "Mais opções".
+5. Em seguida o app abre cada ficha nova ("Ficha 1 de 3") para escolher os exercícios: toca-se em vários seguidos na biblioteca (dá para filtrar por músculo), na ordem do treino, e as setas ↑ ↓ de cada exercício mudam a ordem depois. Cada um entra com um começo comum (composto 3×8–12 com 2 min; isolador 3×10–15 com 1min30). Séries, repetições e descanso ficam à vista; RIR, tempo de cada série e observações ficam em "Mais opções".
 
 No treino, cada exercício mostra só a **Última vez** e já preenche a carga e as repetições dela. O app não sugere carga nem faz deload: a evolução aparece em Progresso.
 
@@ -155,6 +155,11 @@ src/
 Migrações: o schema do Dexie é versionado em `src/db/db.ts`. Nunca editar uma versão existente; criar `version(n + 1)` com `upgrade()` para migrar sem apagar o histórico.
 
 ## CHANGELOG
+
+### Melhoria — ordem dos exercícios à vista
+- Cada exercício da ficha mostra o número da sua posição e as setas ↑ e ↓ sempre à vista: muda a ordem com um toque, sem abrir o exercício. Um superset sobe ou desce junto.
+- Ao adicionar, os exercícios entram na ordem em que você toca (o app avisa isso na lista).
+- Testes: 211 → 212.
 
 ### Correção — o logo novo chega ao celular
 - Os arquivos dos ícones ganharam nomes novos (`vortex-…png`, gerados de `public/vortex-logo.svg`). Os nomes antigos eram os mesmos do logo verde, e o celular guarda a imagem de um ícone que já conhece. Com um nome novo, ele percebe que o ícone mudou.

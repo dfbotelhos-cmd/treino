@@ -23,7 +23,7 @@ describe('TemplateEditor', () => {
     render(<TemplateEditor initial={push} exercises={exercises} />)
     expect(timeText()).toContain('60 min')
 
-    await user.click(screen.getByRole('button', { name: /Supino reto/ }))
+    await user.click(screen.getByRole('button', { name: /^Supino reto/ }))
     await user.click(screen.getByRole('button', { name: 'Aumentar Séries' }))
     // one more set of 60 s exec + 2 min rest
     expect(timeText()).toContain('63 min')
@@ -51,15 +51,32 @@ describe('TemplateEditor', () => {
     expect(within(sheet).getByRole('button', { name: /^Supino reto/ })).toHaveTextContent('✓ na ficha')
     await user.click(within(sheet).getByRole('button', { name: 'Pronto (2)' }))
 
-    expect(screen.getByRole('button', { name: /Supino reto/ })).toHaveTextContent('3 séries · 8–12 reps · descanso 2 min')
+    expect(screen.getByRole('button', { name: /^Supino reto/ })).toHaveTextContent('3 séries · 8–12 reps · descanso 2 min')
     expect(screen.getByRole('button', { name: /^Rosca direta3 séries/ })).toHaveTextContent('3 séries · 10–15 reps · descanso 1min30')
     await vi.waitFor(async () => expect((await db.templates.get('push'))?.items.map((i) => i.exerciseId)).toEqual(['supino-reto', 'rosca-direta']))
+  })
+
+  it('changes the order with the arrows on each exercise, without opening it', async () => {
+    const user = userEvent.setup()
+    render(<TemplateEditor initial={push} exercises={exercises} />)
+    const firstId = push.items[0]?.exerciseId
+    const bench = push.items[1]
+    if (!firstId || bench?.exerciseId !== 'supino-reto') throw new Error('sample')
+    expect(screen.getByRole('button', { name: `Subir ${exercises.get(firstId)?.name}` })).toBeDisabled()
+
+    await user.click(screen.getByRole('button', { name: 'Subir Supino reto' }))
+    await vi.waitFor(async () => {
+      const saved = await db.templates.get('push')
+      expect(saved?.items.slice(0, 2).map((i) => i.exerciseId)).toEqual(['supino-reto', firstId])
+    })
+    expect(screen.getByRole('button', { name: 'Subir Supino reto' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Remover' })).not.toBeInTheDocument() // still closed
   })
 
   it('valid edits are saved to the database', async () => {
     const user = userEvent.setup()
     render(<TemplateEditor initial={push} exercises={exercises} />)
-    await user.click(screen.getByRole('button', { name: /Supino reto/ }))
+    await user.click(screen.getByRole('button', { name: /^Supino reto/ }))
     await user.click(screen.getByRole('button', { name: 'Aumentar Séries' }))
     await vi.waitFor(async () => {
       const saved = await db.templates.get('push')

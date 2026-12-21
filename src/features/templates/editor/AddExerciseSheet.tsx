@@ -22,7 +22,7 @@ export function AddExerciseSheet({ exercises, inFicha, onAdd, onClose }: Props) 
       <p role="status" className="mb-3 min-h-6 text-sm text-zinc-300">
         {added.length
           ? `✓ ${added.at(-1)} adicionado${added.length > 1 ? ` (${added.length} agora)` : ''}`
-          : 'Toque nos exercícios para colocar na ficha.'}
+          : 'Toque nos exercícios na ordem em que vai fazer. Depois dá para mudar a ordem com ↑ e ↓.'}
       </p>
       <ExerciseBrowser
         exercises={exercises}
