@@ -25,7 +25,8 @@ export default defineConfig({
       // autoUpdate: the new version takes over by itself (with 'prompt' it waited for a tap on the old
       // page, and phones stayed on old versions). The reload waits for a workout to end: UpdateBanner.
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.ico', 'apple-touch-icon-180x180.png', 'icon.svg'],
+      // Icon files are named after the logo (see pwa-assets.config.ts): a new logo needs new names.
+      includeAssets: ['vortex-favicon.ico', 'vortex-apple-touch-icon-180x180.png', 'vortex-logo.svg'],
       manifest: {
         // Short name on the home screen: Android cuts names longer than about 12 letters.
         name: 'Vortex Progression',
@@ -39,10 +40,10 @@ export default defineConfig({
         background_color: '#0a0d14',
         theme_color: '#0a0d14',
         icons: [
-          { src: 'pwa-64x64.png', sizes: '64x64', type: 'image/png' },
-          { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
-          { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png' },
-          { src: 'maskable-icon-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: 'vortex-icon-64x64.png', sizes: '64x64', type: 'image/png' },
+          { src: 'vortex-icon-192x192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'vortex-icon-512x512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'vortex-maskable-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {

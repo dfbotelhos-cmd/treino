@@ -156,6 +156,11 @@ Migrações: o schema do Dexie é versionado em `src/db/db.ts`. Nunca editar uma
 
 ## CHANGELOG
 
+### Correção — o logo novo chega ao celular
+- Os arquivos dos ícones ganharam nomes novos (`vortex-…png`, gerados de `public/vortex-logo.svg`). Os nomes antigos eram os mesmos do logo verde, e o celular guarda a imagem de um ícone que já conhece. Com um nome novo, ele percebe que o ícone mudou.
+- Um logo novo no futuro precisa de nomes novos outra vez (`ICON_PREFIX` em `pwa-assets.config.ts`).
+- **Ícone na tela inicial:** no Android, o Chrome troca o ícone quando confere o app, no máximo uma vez por dia. No iPhone, só reinstalando (remover da Tela de Início e adicionar de novo).
+
 ### Vortex Progression — Fase 2: você monta o seu treino, e o app fica azul
 - **Monte seu treino:** uma tela nova (Fichas → Montar o treino do zero) para escolher os dias e a divisão. As opções são Push/Pull/Pernas, A/B/C, Superior/Inferior, A/B, Corpo todo ou "Do meu jeito". Em seguida o app abre cada ficha para escolher os exercícios.
 - **Adicionar exercícios:** dá para tocar em vários seguidos, e os que já estão na ficha aparecem com "✓ na ficha". O "por quê" deixou de ser obrigatório.
