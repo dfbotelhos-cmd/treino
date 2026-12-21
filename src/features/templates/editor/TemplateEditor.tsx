@@ -3,6 +3,7 @@ import { Button } from '../../../components/ui/Button'
 import { TextField } from '../../../components/ui/TextField'
 import { saveTemplate } from '../../../db/repos/templates'
 import { estimateTemplateSeconds, formatMinutes } from '../../../lib/time'
+import { toggleExercise } from '../../../lib/templateOps'
 import { hasErrors, validateTemplate } from '../../../lib/validation'
 import type { Exercise, TemplateItem, WorkoutTemplate } from '../../../types/domain'
 import { AddExerciseSheet } from './AddExerciseSheet'
@@ -66,7 +67,7 @@ export function TemplateEditor({ initial, exercises }: Props) {
           exercises={[...exercises.values()]}
           inFicha={inFicha}
           onClose={() => setAdding(false)}
-          onAdd={(item) => updateItems((items) => [...items, item])}
+          onToggle={(exercise) => updateItems((items) => toggleExercise(items, exercise))}
         />
       )}
     </>

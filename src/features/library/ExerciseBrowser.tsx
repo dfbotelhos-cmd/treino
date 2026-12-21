@@ -5,7 +5,7 @@ import { matchesSearch } from '../../lib/text'
 
 interface Props {
   exercises: Exercise[]
-  /** Shown with "✓ na ficha" (already chosen). */
+  /** Shown with "✓ na ficha" (already chosen; tapping it again takes it out). */
   marked?: ReadonlySet<string>
   onSelect: (exercise: Exercise) => void
 }
@@ -47,24 +47,31 @@ export function ExerciseBrowser({ exercises, marked, onSelect }: Props) {
       </div>
       <p className="mb-2 text-sm text-zinc-400">{visible.length} exercícios</p>
       <ul className="space-y-2">
-        {visible.map((e) => (
-          <li key={e.id}>
-            <button
-              type="button"
-              onClick={() => onSelect(e)}
-              className="w-full rounded-xl bg-zinc-900 p-3 text-left active:bg-zinc-800"
-            >
-              <span className="flex items-center justify-between gap-2 text-lg font-semibold">
-                {e.name}
-                {marked?.has(e.id) && <span className="shrink-0 text-sm font-medium text-accent">✓ na ficha</span>}
-              </span>
-              <span className="block text-sm text-zinc-400">
-                {MUSCLE_LABELS[e.primaryMuscle]} · {EQUIPMENT_LABELS[e.equipment]}
-                {e.isCompound ? ' · composto' : ' · isolador'}
-              </span>
-            </button>
-          </li>
-        ))}
+        {visible.map((e) => {
+          const isMarked = marked?.has(e.id) ?? false
+          return (
+            <li key={e.id}>
+              <button
+                type="button"
+                aria-pressed={marked ? isMarked : undefined}
+                onClick={() => onSelect(e)}
+                className={`w-full rounded-xl p-3 text-left ${
+                  isMarked ? 'bg-accent/15 ring-1 ring-accent' : 'bg-zinc-900 active:bg-zinc-800'
+                }`}
+              >
+                <span className="flex items-center justify-between gap-2 text-lg font-semibold">
+                  {e.name}
+                  {isMarked && <span className="shrink-0 text-sm font-medium text-accent">✓ na ficha</span>}
+                </span>
+                <span className="block text-sm text-zinc-400">
+                  {MUSCLE_LABELS[e.primaryMuscle]} · {EQUIPMENT_LABELS[e.equipment]}
+                  {e.isCompound ? ' · composto' : ' · isolador'}
+                  {isMarked && <span className="text-accent"> · toque para tirar</span>}
+                </span>
+              </button>
+            </li>
+          )
+        })}
       </ul>
     </div>
   )

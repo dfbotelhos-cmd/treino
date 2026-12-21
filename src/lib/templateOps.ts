@@ -91,6 +91,15 @@ export function removeItem(items: readonly TemplateItem[], itemId: string): Temp
 }
 
 /**
+ * Tapping an exercise in the list: puts it in the ficha with a usual start, or takes it out when it is
+ * already there, so the same exercise never goes in twice by mistake.
+ */
+export function toggleExercise(items: readonly TemplateItem[], exercise: Exercise): TemplateItem[] {
+  const last = items.findLast((i) => i.exerciseId === exercise.id)
+  return last ? removeItem(items, last.id) : [...items, newItemFor(exercise)]
+}
+
+/**
  * Starting values when adding an exercise to a template.
  * Compound 3×8–12 with 2 min; isolation 3×10–15 with 1min30 (the most common ranges in the plan doc).
  */

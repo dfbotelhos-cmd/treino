@@ -7,7 +7,7 @@ import { startTour } from '../tour/tourStore'
 const ANSWERS: { q: string; a: string }[] = [
   {
     q: 'Como monto o meu treino?',
-    a: 'Em Fichas → Montar o treino do zero: escolha os dias e como dividir (Push/Pull/Pernas, A/B/C…). Depois, em cada ficha, toque em Adicionar exercícios e ajuste séries, repetições e descanso.',
+    a: 'Em Fichas → Montar o treino do zero: escolha os dias, como dividir (Push/Pull/Pernas, A/B/C…) e se quer uma ou duas versões de cada treino (ex.: Push A e Push B). Depois, em cada ficha, toque em Adicionar exercícios e ajuste séries, repetições e descanso.',
   },
   {
     q: 'Como funciona um treino?',

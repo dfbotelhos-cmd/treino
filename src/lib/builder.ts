@@ -19,6 +19,23 @@ export const SPLIT_PRESETS: SplitPreset[] = [
   { id: 'full', label: 'Corpo todo', names: ['Corpo todo'], goodFor: 'O corpo inteiro em cada treino. Bom para 2 ou 3 dias.' },
 ]
 
+export type Versions = 1 | 2
+
+/**
+ * Two versions of each workout (different exercises), A and B in turns:
+ * Push, Pull, Pernas → Push A, Pull A, Pernas A, Push B, Pull B, Pernas B.
+ * Names that already end in a letter get a number: Treino A → Treino A1, Treino A2.
+ */
+export function withVersions(names: readonly string[], versions: Versions): string[] {
+  if (versions === 1) return [...names]
+  return [0, 1].flatMap((v) => names.map((n) => (/\s\p{L}$/u.test(n) ? `${n}${v + 1}` : `${n} ${v ? 'B' : 'A'}`)))
+}
+
+/** The fichas that get no day in the week (more fichas than training days). */
+export function namesWithoutDay(trainingDays: number, names: readonly string[]): string[] {
+  return names.slice(trainingDays)
+}
+
 export const MAX_FICHAS = 7
 export const MAX_NAME_LENGTH = 30
 

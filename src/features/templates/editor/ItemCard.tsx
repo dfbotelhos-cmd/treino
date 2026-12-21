@@ -51,6 +51,14 @@ export function ItemCard(props: Props) {
             {!expanded && <span className="mt-1 block text-sm text-zinc-500">Toque para mudar</span>}
           </span>
         </button>
+        <button
+          type="button"
+          aria-label={`Tirar ${name} da ficha`}
+          onClick={props.onRemove}
+          className="flex w-12 shrink-0 items-center justify-center border-l border-zinc-800 text-xl text-zinc-400 active:bg-zinc-800 active:text-danger"
+        >
+          ✕
+        </button>
         {/* Order: always at hand, one tap per place (a superset moves as a pair). */}
         <div className="flex shrink-0 flex-col border-l border-zinc-800">
           <button
@@ -82,12 +90,11 @@ export function ItemCard(props: Props) {
             restLabel={role === 'second' ? 'Descanso após o par' : 'Descanso'}
             onChange={props.onChange}
           />
-          <div className="mt-3 flex flex-wrap gap-2">
-            {props.canPairWithNext && <Button onClick={props.onPairWithNext}>Superset com o próximo</Button>}
-            <Button variant="danger" onClick={props.onRemove}>
-              Remover
-            </Button>
-          </div>
+          {props.canPairWithNext && (
+            <div className="mt-3">
+              <Button onClick={props.onPairWithNext}>Superset com o próximo</Button>
+            </div>
+          )}
         </div>
       )}
     </div>

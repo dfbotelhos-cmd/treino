@@ -1,5 +1,44 @@
 import { describe, expect, it } from 'vitest'
-import { checkNames, checkTrainingDays, cleanNames, presetForDays, SPLIT_PRESETS, weekInTurns } from './builder'
+import {
+  checkNames,
+  checkTrainingDays,
+  cleanNames,
+  namesWithoutDay,
+  presetForDays,
+  SPLIT_PRESETS,
+  weekInTurns,
+  withVersions,
+} from './builder'
+
+describe('withVersions', () => {
+  it('one version keeps the names', () => {
+    expect(withVersions(['Push', 'Pull'], 1)).toEqual(['Push', 'Pull'])
+  })
+
+  it('two versions: all the A ones, then all the B ones, so A and B take turns in the week', () => {
+    const names = withVersions(['Push', 'Pull', 'Pernas'], 2)
+    expect(names).toEqual(['Push A', 'Pull A', 'Pernas A', 'Push B', 'Pull B', 'Pernas B'])
+    expect(weekInTurns([1, 2, 3, 4, 5, 6], names).map((d) => d.templateId)).toEqual([
+      null, 'Push A', 'Pull A', 'Pernas A', 'Push B', 'Pull B', 'Pernas B',
+    ])
+    expect(checkNames(names)).toBeNull()
+  })
+
+  it('names that end in a letter get a number', () => {
+    expect(withVersions(['Treino A', 'Treino B'], 2)).toEqual(['Treino A1', 'Treino B1', 'Treino A2', 'Treino B2'])
+  })
+
+  it('every preset fits in two versions', () => {
+    for (const p of SPLIT_PRESETS) expect(checkNames(withVersions(p.names, 2))).toBeNull()
+  })
+})
+
+describe('namesWithoutDay', () => {
+  it('lists the fichas left without a day', () => {
+    expect(namesWithoutDay(3, ['Push A', 'Pull A', 'Pernas A', 'Push B', 'Pull B', 'Pernas B'])).toEqual(['Push B', 'Pull B', 'Pernas B'])
+    expect(namesWithoutDay(6, ['Push', 'Pull'])).toEqual([])
+  })
+})
 
 describe('presetForDays', () => {
   it('whole body with few days, split as the days grow', () => {

@@ -116,9 +116,10 @@ Em **Fichas → Montar o treino do zero** (ou no cartão da Hoje, para quem aind
 
 1. **Dias de treino** (vêm das respostas, se houver).
 2. **Divisão:** Push / Pull / Pernas, A / B / C, Superior / Inferior, A / B, Corpo todo, ou **Do meu jeito** (até 7 fichas com os nomes que a pessoa quiser). A sugestão sai dos dias: 2–3 corpo todo, 4 superior/inferior, 5–6 Push/Pull/Pernas.
-3. **Semana:** as fichas se revezam nos dias de treino, começando na segunda. Depois dá para trocar em Fichas → Semana.
-4. Quem já tem fichas escolhe entre **trocar** ou **manter e adicionar**. O histórico de treinos nunca muda.
-5. Em seguida o app abre cada ficha nova ("Ficha 1 de 3") para escolher os exercícios: toca-se em vários seguidos na biblioteca (dá para filtrar por músculo), na ordem do treino, e as setas ↑ ↓ de cada exercício mudam a ordem depois. Cada um entra com um começo comum (composto 3×8–12 com 2 min; isolador 3×10–15 com 1min30). Séries, repetições e descanso ficam à vista; RIR, tempo de cada série e observações ficam em "Mais opções".
+3. **Uma ou duas versões de cada treino:** com duas, cada ficha ganha A e B (Push A, Pull A, Pernas A, Push B, Pull B, Pernas B), com exercícios diferentes, em revezamento.
+4. **Semana:** as fichas se revezam nos dias de treino, começando na segunda. Se houver mais fichas do que dias, o app diz quais ficam sem dia fixo (dá para fazê-las em "Treinar outra ficha", na Hoje). Depois dá para trocar em Fichas → Semana.
+5. Quem já tem fichas escolhe entre **trocar** ou **manter e adicionar**. O histórico de treinos nunca muda.
+6. Em seguida o app abre cada ficha nova ("Ficha 1 de 3") para escolher os exercícios: toca-se em vários seguidos na biblioteca (dá para filtrar por músculo), na ordem do treino; tocar de novo tira da ficha, então nenhum exercício entra duas vezes. Na ficha, cada exercício tem ↑ ↓ para mudar a ordem e ✕ para tirar (com "Desfazer"). Cada um entra com um começo comum (composto 3×8–12 com 2 min; isolador 3×10–15 com 1min30). Séries, repetições e descanso ficam à vista; RIR, tempo de cada série e observações ficam em "Mais opções".
 
 No treino, cada exercício mostra só a **Última vez** e já preenche a carga e as repetições dela. O app não sugere carga nem faz deload: a evolução aparece em Progresso.
 
@@ -155,6 +156,14 @@ src/
 Migrações: o schema do Dexie é versionado em `src/db/db.ts`. Nunca editar uma versão existente; criar `version(n + 1)` com `upgrade()` para migrar sem apagar o histórico.
 
 ## CHANGELOG
+
+### Melhoria — tirar exercício, sem repetidos, e treinos A e B
+- **Sem exercício repetido:** na lista de exercícios, tocar de novo num exercício que já está na ficha tira ele (antes entrava uma segunda vez). O exercício que está na ficha aparece destacado com "✓ na ficha · toque para tirar".
+- **✕ em cada exercício da ficha:** tira na hora, sem pergunta; um aviso "… saiu da ficha. Desfazer" fica 10 segundos para desfazer um toque errado. O "Remover" de dentro do exercício saiu, e o "Desfazer" do superset virou "Separar".
+- **Uma ou duas versões de cada treino:** na montagem, o passo 3 pergunta se quer uma versão ou duas (A e B). Com duas, Push / Pull / Pernas vira Push A, Pull A, Pernas A, Push B, Pull B, Pernas B, em revezamento. Nomes que já terminam em letra ganham número (Treino A1, Treino A2).
+- Se houver mais fichas do que dias de treino, a montagem avisa quais ficam sem dia fixo e como fazê-las ("Treinar outra ficha" em Hoje).
+- Correção de texto: "Trocar a ficha atual" quando há só 1 ficha.
+- Testes: 212 → 224.
 
 ### Melhoria — ordem dos exercícios à vista
 - Cada exercício da ficha mostra o número da sua posição e as setas ↑ e ↓ sempre à vista: muda a ordem com um toque, sem abrir o exercício. Um superset sobe ou desce junto.

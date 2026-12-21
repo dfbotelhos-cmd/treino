@@ -7,6 +7,7 @@ import {
   normalizeSupersets,
   removeItem,
   swapInsideSuperset,
+  toggleExercise,
   unmakeSuperset,
 } from './templateOps'
 import { seedExercises } from '../db/seed/exercises'
@@ -94,6 +95,27 @@ describe('normalizeSupersets', () => {
       item('d', { supersetGroupId: 'g' }),
     ]
     expect(normalizeSupersets(list).map((i) => i.supersetGroupId)).toEqual(['g', 'g', undefined, undefined])
+  })
+})
+
+describe('toggleExercise', () => {
+  const raise = seedExercises.find((e) => e.id === 'elevacao-lateral')
+  if (!raise) throw new Error('seed')
+
+  it('puts a new exercise at the end with a usual start', () => {
+    const list = toggleExercise([item('a')], raise)
+    expect(list.map((i) => i.exerciseId)).toEqual(['a', 'elevacao-lateral'])
+    expect(list[1]).toMatchObject({ sets: 3, repMin: 10, repMax: 15 })
+  })
+
+  it('a second tap takes it out instead of adding it twice', () => {
+    const once = toggleExercise([item('a')], raise)
+    expect(toggleExercise(once, raise).map((i) => i.exerciseId)).toEqual(['a'])
+  })
+
+  it('in an old ficha with it twice, takes out the last one only', () => {
+    const list = [item('x1', { exerciseId: 'elevacao-lateral' }), item('b'), item('x2', { exerciseId: 'elevacao-lateral' })]
+    expect(ids(toggleExercise(list, raise))).toEqual(['x1', 'b'])
   })
 })
 
